@@ -1,0 +1,361 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import {
+  subscribeToRoom,
+  subscribeToMessages,
+  sendMessage,
+  deleteRoom,
+  updateRoom,
+  rateRoom,
+  getUserRating,
+} from "../services/roomService";
+import { getVideo, getYouTubeEmbedUrl } from "../services/contentService";
+import { getUserProfiles } from "../services/userService";
+import type { Message, Room } from "../types";
+import StarRating from "../components/StarRating";
+import Avatar from "../components/Avatar";
+
+const EMOJIS = ["🔥", "⚽", "🏀", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
+
+export default function RoomPage() {
+  const { roomId } = useParams<{ roomId: string }>();
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
+
+  const [room, setRoom] = useState<Room | null>(null);
+  const [roomGone, setRoomGone] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [embedUrl, setEmbedUrl] = useState<string | null>(null);
+  const [myRating, setMyRating] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const isHost = room?.hostId === user?.uid;
+
+  useEffect(() => {
+    if (!roomId) return;
+    const unsubRoom = subscribeToRoom(roomId, (r) => {
+      if (!r) {
+        setRoomGone(true);
+        return;
+      }
+      setRoom(r);
+    });
+    const unsubMsgs = subscribeToMessages(roomId, setMessages);
+    getUserRating(roomId, user!.uid).then(setMyRating).catch(() => {});
+    return () => {
+      unsubRoom();
+      unsubMsgs();
+    };
+  }, [roomId, user]);
+
+  // Load video embed when contentId changes
+  const contentId = room?.contentId;
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let url: string | null = null;
+      if (contentId) {
+        const video = await getVideo(contentId).catch(() => null);
+        url = getYouTubeEmbedUrl(video);
+      }
+      if (!cancelled) setEmbedUrl(url);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [contentId]);
+
+  // Resolve sender display names for messages missing senderName
+  useEffect(() => {
+    const unknown = [
+      ...new Set(
+        messages
+          .filter((m) => !m.senderName && m.senderId && !names[m.senderId])
+          .map((m) => m.senderId)
+      ),
+    ];
+    if (unknown.length === 0) return;
+    getUserProfiles(unknown)
+      .then((profiles) => {
+        setNames((prev) => {
+          const next = { ...prev };
+          for (const p of profiles) next[p.uid] = p.displayName || "Player";
+          for (const uid of unknown) if (!next[uid]) next[uid] = "Player";
+          return next;
+        });
+      })
+      .catch(() => {});
+  }, [messages, names]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length]);
+
+  const send = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const text = draft.trim();
+    if (!text || !roomId) return;
+    setDraft("");
+    setEmojiOpen(false);
+    await sendMessage(
+      roomId,
+      user!.uid,
+      profile?.displayName || user!.displayName || "Player",
+      text
+    );
+  };
+
+  const copyCode = async () => {
+    if (!room?.roomCode) return;
+    await navigator.clipboard.writeText(room.roomCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
+  const handleRate = async (stars: number) => {
+    if (!roomId) return;
+    setMyRating(stars);
+    await rateRoom(roomId, user!.uid, stars);
+  };
+
+  const handleDelete = async () => {
+    if (!roomId || !room) return;
+    if (window.confirm(`Delete room "${room.name}"? This cannot be undone.`)) {
+      await deleteRoom(roomId);
+      navigate("/rooms", { replace: true });
+    }
+  };
+
+  const saveEdit = async () => {
+    if (!roomId) return;
+    await updateRoom(roomId, {
+      name: editName.trim() || room!.name,
+      description: editDesc.trim(),
+    });
+    setEditing(false);
+  };
+
+  const senderName = (m: Message) =>
+    m.senderName || names[m.senderId] || "Player";
+
+  const groupedMessages = useMemo(() => messages, [messages]);
+
+  if (roomGone) {
+    return (
+      <div className="page center-fill">
+        <h2>This room no longer exists</h2>
+        <p style={{ color: "var(--text-2)" }}>
+          The host may have ended the watch party.
+        </p>
+        <button className="btn btn--primary" onClick={() => navigate("/rooms")}>
+          Back to rooms
+        </button>
+      </div>
+    );
+  }
+
+  if (!room) {
+    return (
+      <div className="center-fill">
+        <div className="spinner" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="page room-page">
+      {/* Header */}
+      <div className="room-header">
+        <div className="room-header__info">
+          <div className="room-header__title-row">
+            <span className={`badge badge--${room.roomType}`}>{room.roomType}</span>
+            <h1>{room.name}</h1>
+          </div>
+          {room.description && <p>{room.description}</p>}
+          {(room.team1Name || room.team2Name) && (
+            <div className="room-header__match">
+              <strong>{room.team1Name || "TBD"}</strong>
+              <em>vs</em>
+              <strong>{room.team2Name || "TBD"}</strong>
+            </div>
+          )}
+        </div>
+        <div className="room-header__actions">
+          {room.roomType === "private" && isHost && room.roomCode && (
+            <button className="btn btn--ghost btn--sm" onClick={copyCode}>
+              {copied ? "✓ Copied!" : `Code: ${room.roomCode}`}
+            </button>
+          )}
+          {isHost && (
+            <>
+              <button
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  setEditing(true);
+                  setEditName(room.name);
+                  setEditDesc(room.description);
+                }}
+              >
+                Edit
+              </button>
+              <button className="btn btn--danger btn--sm" onClick={handleDelete}>
+                Delete room
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="room-layout">
+        {/* Video + rating */}
+        <div className="room-video-col">
+          <div className="room-video card">
+            {embedUrl ? (
+              <iframe
+                src={embedUrl}
+                title={room.name}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <div className="room-video__placeholder">
+                <span>📺</span>
+                <p>No stream attached to this room</p>
+                <small>The host can attach a video by editing the room.</small>
+              </div>
+            )}
+          </div>
+
+          {room.roomType === "public" && (
+            <div className="card room-rating">
+              <div>
+                <h4>Rate this room</h4>
+                <small>
+                  {room.totalRatings > 0
+                    ? `${room.averageRating.toFixed(1)} average · ${room.totalRatings} rating${room.totalRatings > 1 ? "s" : ""}`
+                    : "Be the first to rate"}
+                </small>
+              </div>
+              <StarRating value={myRating} onChange={handleRate} size={26} />
+            </div>
+          )}
+        </div>
+
+        {/* Live chat */}
+        <div className="room-chat card">
+          <div className="room-chat__head">
+            <h3>Live chat</h3>
+            <span className="room-chat__live">
+              <span className="room-chat__dot" /> LIVE
+            </span>
+          </div>
+
+          <div className="room-chat__messages">
+            {groupedMessages.length === 0 && (
+              <p className="room-chat__empty">
+                No messages yet. Say something! 🎙
+              </p>
+            )}
+            {groupedMessages.map((m) =>
+              m.messageType === "system" ? (
+                <div key={m.messageId} className="chat-msg chat-msg--system">
+                  {m.content}
+                </div>
+              ) : (
+                <div
+                  key={m.messageId}
+                  className={`chat-msg ${m.senderId === user!.uid ? "chat-msg--mine" : ""}`}
+                >
+                  {m.senderId !== user!.uid && (
+                    <Avatar name={senderName(m)} size={28} />
+                  )}
+                  <div className="chat-msg__bubble">
+                    {m.senderId !== user!.uid && (
+                      <span className="chat-msg__sender">{senderName(m)}</span>
+                    )}
+                    <span className="chat-msg__text">{m.content}</span>
+                  </div>
+                </div>
+              )
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {emojiOpen && (
+            <div className="emoji-bar">
+              {EMOJIS.map((e) => (
+                <button key={e} onClick={() => setDraft((d) => d + e)}>
+                  {e}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form className="room-chat__composer" onSubmit={send}>
+            <button
+              type="button"
+              className="room-chat__emoji-toggle"
+              onClick={() => setEmojiOpen((o) => !o)}
+              title="Emoji"
+            >
+              😊
+            </button>
+            <input
+              className="input"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Send a message…"
+              maxLength={500}
+            />
+            <button className="btn btn--primary" disabled={!draft.trim()}>
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Edit modal */}
+      {editing && (
+        <div className="modal-overlay" onClick={() => setEditing(false)}>
+          <div className="modal card" onClick={(e) => e.stopPropagation()}>
+            <h3>Edit room</h3>
+            <div className="modal__form">
+              <div>
+                <label className="label">Room name</label>
+                <input
+                  className="input"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Description</label>
+                <textarea
+                  className="textarea"
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="modal__actions">
+              <button className="btn btn--ghost" onClick={() => setEditing(false)}>
+                Cancel
+              </button>
+              <button className="btn btn--primary" onClick={saveEdit}>
+                Save changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

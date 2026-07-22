@@ -1,75 +1,43 @@
-# React + TypeScript + Vite
+# Sportify — Live the game
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A real-time sports social platform: create watch-party rooms, stream matches together, chat live, and manage your friends — built with **React 19 + TypeScript + Vite** on top of **Firebase** (Auth + Firestore).
 
-Currently, two official plugins are available:
+This is the web rewrite of the original Flutter app, using the same Firebase project (`sportify-65c85`) and the same Firestore collections (`users`, `rooms`, `rooms/{id}/messages`, `rooms/{id}/ratings`, `friendships`, `videos`, `teams`, `sports`), so existing data keeps working.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Auth** — email/password sign-up & sign-in, Google sign-in, change password
+- **Lobby** — featured public rooms, favorite-teams sidebar, browse teams by sport
+- **Rooms** — create public / private / rival rooms, search & filter, host edit/delete
+- **Private rooms** — 6-character access codes; host can copy/share the code
+- **Watch party** — YouTube stream embed per room
+- **Live chat** — real-time Firestore-backed chat with emoji picker
+- **Ratings** — 1–5 star ratings on public rooms with live averages
+- **Friends** — search users, send/accept/decline requests, remove friends
+- **Profile** — display name, bio, favorite teams per sport
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Setup
 
-## Expanding the ESLint configuration
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+2. Create a `.env` file (copy `.env.example`) and fill in your Firebase web API key from
+   **Firebase Console → Project settings → General → Your apps → Web app**:
+   ```
+   VITE_FIREBASE_API_KEY=AIza...
+   ```
+   The remaining values default to the `sportify-65c85` project and only need overriding if you point at a different Firebase project.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+3. Run the dev server:
+   ```bash
+   npm run dev
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Scripts
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+- `npm run dev` — start Vite dev server
+- `npm run build` — type-check + production build
+- `npm run lint` — ESLint
+- `npm run preview` — preview the production build
