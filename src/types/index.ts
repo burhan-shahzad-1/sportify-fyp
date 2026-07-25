@@ -1,16 +1,22 @@
-import type { Timestamp } from "firebase/firestore";
-
 export type UserRole = "user" | "contentManager" | "admin";
+
+export interface AuthUser {
+  uid: string;
+  email: string;
+  displayName: string;
+  hasPassword: boolean;
+}
 
 export interface UserProfile {
   uid: string;
   email: string;
   displayName: string;
-  createdAt: Timestamp | null;
+  createdAt: string | Date | null;
   role: UserRole;
   bio: string;
   profilePicUrl: string;
   favoriteTeams: string[];
+  hasPassword?: boolean;
 }
 
 export type RoomType = "public" | "private" | "rival";
@@ -22,7 +28,7 @@ export interface Room {
   roomType: RoomType;
   contentId: string;
   participants: string[];
-  createdAt: Timestamp | null;
+  createdAt: string | Date | null;
   hostId: string;
   privacySettings: Record<string, unknown>;
   roomCode: string;
@@ -41,7 +47,7 @@ export interface Message {
   senderId: string;
   senderName?: string;
   content: string;
-  timestamp: Timestamp | null;
+  timestamp: string | Date | null;
   messageType: MessageType;
 }
 
@@ -52,7 +58,7 @@ export interface Friendship {
   user1Id: string; // sender
   user2Id: string; // recipient
   status: FriendshipStatus;
-  createdAt: Timestamp | null;
+  createdAt: string | Date | null;
 }
 
 export interface VideoContent {
@@ -60,7 +66,7 @@ export interface VideoContent {
   title: string;
   description: string;
   duration: number;
-  uploadDate: Timestamp | null;
+  uploadDate: string | Date | null;
   uploaderId: string;
   category: string;
   language: string;

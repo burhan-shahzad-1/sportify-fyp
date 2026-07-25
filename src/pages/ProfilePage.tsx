@@ -38,7 +38,7 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
   const [pwBusy, setPwBusy] = useState(false);
 
   const isEmailProvider = useMemo(
-    () => user?.providerData.some((p) => p.providerId === "password") ?? false,
+    () => Boolean(user?.hasPassword),
     [user]
   );
 

@@ -263,6 +263,14 @@
 }
 
 .login__google { width: 100%; padding: 12px; }
+.login__google-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.login__google-wrap > div {
+  width: 100% !important;
+}
 
 .login__toggle {
   margin-top: 24px;

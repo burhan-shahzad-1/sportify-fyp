@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Env & secrets
+.env
+server/.env
+server/serviceAccountKey.json
+server/firebase-auth-export.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
