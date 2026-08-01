@@ -1,3 +1,5 @@
+import { mediaUrl } from "../lib/api";
+
 interface AvatarProps {
   name: string;
   src?: string;
@@ -11,13 +13,14 @@ export default function Avatar({ name, src, size = 36 }: AvatarProps) {
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join("");
+  const resolved = mediaUrl(src);
   return (
     <span
       className="avatar"
       style={{ width: size, height: size, fontSize: size * 0.4 }}
       title={name}
     >
-      {src ? <img src={src} alt={name} /> : initials || "?"}
+      {resolved ? <img src={resolved} alt={name} /> : initials || "?"}
     </span>
   );
 }

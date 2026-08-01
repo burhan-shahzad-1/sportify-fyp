@@ -1,43 +1,92 @@
 # Sportify — Live the game
 
-A real-time sports social platform: create watch-party rooms, stream matches together, chat live, and manage your friends — built with **React 19 + TypeScript + Vite** on top of **Firebase** (Auth + Firestore).
+A real-time sports social platform: create watch-party rooms, stream matches together, chat live, and manage your friends.
 
-This is the web rewrite of the original Flutter app, using the same Firebase project (`sportify-65c85`) and the same Firestore collections (`users`, `rooms`, `rooms/{id}/messages`, `rooms/{id}/ratings`, `friendships`, `videos`, `teams`, `sports`), so existing data keeps working.
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, React Router |
+| Backend | Node.js, Express |
+| Database | MongoDB (Atlas or local) via Mongoose |
+| Realtime | Socket.io |
+| Auth | JWT (email/password) + Google OAuth |
+
+This is the web rewrite of the original Flutter/Firebase app. Data now lives in MongoDB (`users`, `rooms`, `messages`, `ratings`, `friendships`, `videos`, `teams`, `sports`).
 
 ## Features
 
-- **Auth** — email/password sign-up & sign-in, Google sign-in, change password
+- **Auth** — email/password sign-up & sign-in (JWT), Google sign-in, change password
 - **Lobby** — featured public rooms, favorite-teams sidebar, browse teams by sport
 - **Rooms** — create public / private / rival rooms, search & filter, host edit/delete
 - **Private rooms** — 6-character access codes; host can copy/share the code
 - **Watch party** — YouTube stream embed per room
-- **Live chat** — real-time Firestore-backed chat with emoji picker
+- **Live chat** — Socket.io chat with emoji picker
 - **Ratings** — 1–5 star ratings on public rooms with live averages
 - **Friends** — search users, send/accept/decline requests, remove friends
 - **Profile** — display name, bio, favorite teams per sport
 
 ## Setup
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+**Do not commit `.env` files.** Copy from the examples only; real secrets stay on your machine.
 
-2. Create a `.env` file (copy `.env.example`) and fill in your Firebase web API key from
-   **Firebase Console → Project settings → General → Your apps → Web app**:
-   ```
-   VITE_FIREBASE_API_KEY=AIza...
-   ```
-   The remaining values default to the `sportify-65c85` project and only need overriding if you point at a different Firebase project.
+### 1. MongoDB
 
-3. Run the dev server:
+Use a local MongoDB instance or [MongoDB Atlas](https://www.mongodb.com/atlas). Put the connection string in `server/.env` as `MONGODB_URI`.
+
+### 2. Backend API
+
+```bash
+cd server
+cp .env.example .env   # then edit MONGODB_URI, JWT_SECRET, GOOGLE_CLIENT_ID
+npm install
+npm run dev            # http://localhost:3001
+```
+
+### 3. Frontend
+
+```bash
+# from repo root
+cp .env.example .env   # set VITE_API_URL and VITE_GOOGLE_CLIENT_ID
+npm install
+npm run dev            # http://localhost:5173
+```
+
+Set the **same** Google OAuth Web Client ID in:
+
+- `VITE_GOOGLE_CLIENT_ID` (root `.env`)
+- `GOOGLE_CLIENT_ID` (`server/.env`)
+
+Create the OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (Authorized JavaScript origins: `http://localhost:5173`). Add your Gmail under OAuth consent screen → Test users while the app is in Testing mode.
+
+### 4. Migrate existing Firebase data (optional)
+
+1. Download a Firebase **service account** JSON → save as `server/serviceAccountKey.json` (gitignored).
+2. Optional: export Auth users for password hashes:
    ```bash
-   npm run dev
+   firebase auth:export server/firebase-auth-export.json --project sportify-65c85
+   ```
+3. Optional: copy Firebase Auth **password hash parameters** into `server/.env` (`FIREBASE_SCRYPT_*`) so migrated email users can still log in (hashes are upgraded to bcrypt on first successful login).
+4. Run:
+   ```bash
+   cd server
+   npm run migrate
    ```
 
 ## Scripts
 
-- `npm run dev` — start Vite dev server
+- `npm run dev` — Vite frontend
+- `npm run dev:server` — Express API (from root)
 - `npm run build` — type-check + production build
 - `npm run lint` — ESLint
-- `npm run preview` — preview the production build
+- `cd server && npm run migrate` — Firestore → MongoDB migration
+
+## Project layout
+
+```
+sportify-fyp/
+  src/           # React frontend
+  server/        # Express + MongoDB API
+  .env.example   # frontend env template (safe to commit)
+  server/.env.example
+```
