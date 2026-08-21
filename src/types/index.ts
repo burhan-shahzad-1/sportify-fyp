@@ -33,6 +33,24 @@ export interface Room {
   totalRatings: number;
 }
 
+export interface LiveMember {
+  uid: string;
+  displayName: string;
+  cameraOn: boolean;
+  seenAt: Timestamp | null;
+}
+
+export type WebcamSignalKind = "offer" | "answer" | "ice";
+
+export interface WebcamSignal {
+  id: string;
+  from: string;
+  to: string;
+  type: WebcamSignalKind;
+  sdp?: string;
+  candidate?: RTCIceCandidateInit | null;
+}
+
 export type MessageType = "chat" | "system";
 
 export interface Message {

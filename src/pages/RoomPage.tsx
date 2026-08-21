@@ -15,6 +15,8 @@ import { getUserProfiles } from "../services/userService";
 import type { Message, Room } from "../types";
 import StarRating from "../components/StarRating";
 import Avatar from "../components/Avatar";
+import WebcamStrip from "../components/WebcamStrip";
+import { useRoomWebcam } from "../hooks/useRoomWebcam";
 
 const EMOJIS = ["🔥", "⚽", "🏀", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
 
@@ -38,6 +40,13 @@ export default function RoomPage() {
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const isHost = room?.hostId === user?.uid;
+  const displayName = profile?.displayName || user?.displayName || "Player";
+  const webcam = useRoomWebcam(
+    roomId,
+    user?.uid ?? "",
+    displayName,
+    Boolean(roomId && room && !roomGone && user)
+  );
 
   useEffect(() => {
     if (!roomId) return;
@@ -189,6 +198,28 @@ export default function RoomPage() {
           )}
         </div>
         <div className="room-header__actions">
+          <button
+            className={`btn btn--sm ${webcam.cameraOn ? "btn--live" : "btn--ghost"}`}
+            onClick={() =>
+              webcam.cameraOn ? webcam.stopCamera() : webcam.startCamera()
+            }
+            disabled={webcam.busy || (!webcam.cameraOn && webcam.atLimit)}
+            title={
+              webcam.atLimit
+                ? `This room already has ${webcam.maxCameras} live cameras`
+                : webcam.cameraOn
+                  ? "Stop sharing your camera"
+                  : "Share your camera with the room"
+            }
+          >
+            {webcam.busy
+              ? "Starting…"
+              : webcam.cameraOn
+                ? "Stop camera"
+                : webcam.atLimit
+                  ? "Camera full"
+                  : "Start camera"}
+          </button>
           {room.roomType === "private" && isHost && room.roomCode && (
             <button className="btn btn--ghost btn--sm" onClick={copyCode}>
               {copied ? "✓ Copied!" : `Code: ${room.roomCode}`}
@@ -233,6 +264,15 @@ export default function RoomPage() {
               </div>
             )}
           </div>
+
+          {webcam.error && <p className="error-text">{webcam.error}</p>}
+
+          <WebcamStrip
+            localName={displayName}
+            localStream={webcam.localStream}
+            cameraOn={webcam.cameraOn}
+            remotes={webcam.remotes}
+          />
 
           {room.roomType === "public" && (
             <div className="card room-rating">

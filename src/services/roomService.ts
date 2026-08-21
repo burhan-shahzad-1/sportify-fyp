@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import type { Message, Room, RoomType } from "../types";
+import { deleteRoomWebcamData } from "./webcamService";
 
 const roomsCol = collection(db, "rooms");
 
@@ -119,6 +120,7 @@ export async function deleteRoom(roomId: string): Promise<void> {
   msgs.forEach((m) => batch.delete(m.ref));
   batch.delete(doc(roomsCol, roomId));
   await batch.commit();
+  await deleteRoomWebcamData(roomId).catch(() => {});
 }
 
 // ---------- Messages ----------
