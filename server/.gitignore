@@ -1,0 +1,12 @@
+# Dependencies
+node_modules
+
+# Env & secrets
+.env
+serviceAccountKey.json
+**/serviceAccountKey.json
+firebase-auth-export.json
+
+# Uploads
+uploads/*
+!uploads/.gitkeep

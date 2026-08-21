@@ -1,72 +1,52 @@
-import {
-  addDoc,
-  arrayUnion,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  writeBatch,
-} from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { api } from "../lib/api";
+import { getSocket } from "../lib/socket";
 import type { Message, Room, RoomType } from "../types";
-import { deleteRoomWebcamData } from "./webcamService";
-
-const roomsCol = collection(db, "rooms");
-
-function toRoom(id: string, data: Record<string, unknown>): Room {
-  return {
-    roomId: id,
-    name: (data.name as string) ?? "",
-    description: (data.description as string) ?? "",
-    roomType: (data.roomType as RoomType) ?? "public",
-    contentId: (data.contentId as string) ?? "",
-    participants: (data.participants as string[]) ?? [],
-    createdAt: (data.createdAt as Room["createdAt"]) ?? null,
-    hostId: (data.hostId as string) ?? "",
-    privacySettings: (data.privacySettings as Record<string, unknown>) ?? {},
-    roomCode: (data.roomCode as string) ?? "",
-    team1Name: (data.team1Name as string) ?? "",
-    team2Name: (data.team2Name as string) ?? "",
-    competitiveFeatures: (data.competitiveFeatures as Record<string, unknown>) ?? {},
-    averageRating: (data.averageRating as number) ?? 0,
-    totalRatings: (data.totalRatings as number) ?? 0,
-  };
-}
-
-function generateRoomCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-}
 
 export function subscribeToRooms(cb: (rooms: Room[]) => void): () => void {
-  const q = query(roomsCol, orderBy("createdAt", "desc"));
-  return onSnapshot(q, (snap) => {
-    cb(snap.docs.map((d) => toRoom(d.id, d.data())));
-  });
+  const socket = getSocket();
+  const onUpdate = (rooms: Room[]) => cb(rooms);
+  socket.on("rooms:update", onUpdate);
+  socket.emit("rooms:subscribe");
+  // Also fetch once via REST in case socket event is delayed
+  api<Room[]>("/api/rooms")
+    .then(cb)
+    .catch(console.error);
+  return () => {
+    socket.off("rooms:update", onUpdate);
+  };
 }
 
 export function subscribeToRoom(
   roomId: string,
   cb: (room: Room | null) => void
 ): () => void {
-  return onSnapshot(doc(roomsCol, roomId), (snap) => {
-    cb(snap.exists() ? toRoom(snap.id, snap.data()!) : null);
-  });
+  const socket = getSocket();
+  const onUpdate = (room: Room | null) => {
+    if (room && room.roomId !== roomId) return;
+    if (!room) {
+      cb(null);
+      return;
+    }
+    cb(room);
+  };
+  socket.on("room:update", onUpdate);
+  socket.emit("room:subscribe", roomId);
+  api<Room>(`/api/rooms/${roomId}`)
+    .then(cb)
+    .catch(() => cb(null));
+  return () => {
+    socket.off("room:update", onUpdate);
+    socket.emit("room:unsubscribe", roomId);
+  };
 }
 
 export async function getRoom(roomId: string): Promise<Room | null> {
-  const snap = await getDoc(doc(roomsCol, roomId));
-  return snap.exists() ? toRoom(snap.id, snap.data()) : null;
+  try {
+    return await api<Room>(`/api/rooms/${roomId}`);
+  } catch (e) {
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
+  }
 }
 
 export interface CreateRoomInput {
@@ -80,75 +60,73 @@ export interface CreateRoomInput {
 }
 
 export async function createRoom(input: CreateRoomInput): Promise<string> {
-  const ref = doc(roomsCol);
-  const roomCode = input.roomType === "private" ? generateRoomCode() : "";
-  await setDoc(ref, {
-    roomId: ref.id,
-    name: input.name,
-    description: input.description,
-    roomType: input.roomType,
-    contentId: input.contentId,
-    participants: [input.hostId],
-    createdAt: serverTimestamp(),
-    hostId: input.hostId,
-    privacySettings: {},
-    roomCode,
-    team1Name: input.team1Name,
-    team2Name: input.team2Name,
-    competitiveFeatures: {},
-    averageRating: 0,
-    totalRatings: 0,
+  const res = await api<{ roomId: string }>("/api/rooms", {
+    method: "POST",
+    body: JSON.stringify(input),
   });
-  return ref.id;
+  return res.roomId;
 }
 
 export async function updateRoom(
   roomId: string,
   data: Partial<Pick<Room, "name" | "description" | "roomType" | "contentId">>
 ): Promise<void> {
-  await updateDoc(doc(roomsCol, roomId), data);
+  await api(`/api/rooms/${roomId}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
 }
 
 export async function joinRoom(roomId: string, userId: string): Promise<void> {
-  await updateDoc(doc(roomsCol, roomId), { participants: arrayUnion(userId) });
+  await api(`/api/rooms/${roomId}/join`, {
+    method: "POST",
+    body: JSON.stringify({ userId }),
+  });
 }
 
 export async function deleteRoom(roomId: string): Promise<void> {
-  // Batch-delete messages first (mirrors Flutter behavior)
-  const msgs = await getDocs(collection(db, "rooms", roomId, "messages"));
-  const batch = writeBatch(db);
-  msgs.forEach((m) => batch.delete(m.ref));
-  batch.delete(doc(roomsCol, roomId));
-  await batch.commit();
-  await deleteRoomWebcamData(roomId).catch(() => {});
+  await api(`/api/rooms/${roomId}`, { method: "DELETE" });
 }
-
-// ---------- Messages ----------
 
 export function subscribeToMessages(
   roomId: string,
   cb: (messages: Message[]) => void
 ): () => void {
-  const q = query(
-    collection(db, "rooms", roomId, "messages"),
-    orderBy("timestamp", "asc")
-  );
-  return onSnapshot(q, (snap) => {
-    cb(
-      snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          messageId: d.id,
-          roomId,
-          senderId: (data.senderId as string) ?? "",
-          senderName: (data.senderName as string) ?? "",
-          content: (data.content as string) ?? "",
-          timestamp: data.timestamp ?? null,
-          messageType: (data.messageType as Message["messageType"]) ?? "chat",
-        };
-      })
-    );
-  });
+  const socket = getSocket();
+  let messages: Message[] = [];
+
+  const emit = () => cb([...messages]);
+
+  const onFull = (payload: { roomId: string; messages: Message[] } | Message[]) => {
+    // Support both { roomId, messages } and legacy array shape
+    if (Array.isArray(payload)) {
+      if (payload.length > 0 && payload[0].roomId !== roomId) return;
+      messages = payload;
+    } else {
+      if (payload.roomId !== roomId) return;
+      messages = payload.messages;
+    }
+    emit();
+  };
+  const onNew = (msg: Message) => {
+    if (msg.roomId !== roomId) return;
+    if (messages.some((m) => m.messageId === msg.messageId)) return;
+    messages = [...messages, msg];
+    emit();
+  };
+
+  socket.on("messages:update", onFull);
+  socket.on("message:new", onNew);
+  socket.emit("room:subscribe", roomId);
+
+  api<Message[]>(`/api/rooms/${roomId}/messages`)
+    .then(onFull)
+    .catch(console.error);
+
+  return () => {
+    socket.off("messages:update", onFull);
+    socket.off("message:new", onNew);
+  };
 }
 
 export async function sendMessage(
@@ -158,40 +136,20 @@ export async function sendMessage(
   content: string,
   messageType: Message["messageType"] = "chat"
 ): Promise<void> {
-  await addDoc(collection(db, "rooms", roomId, "messages"), {
-    roomId,
-    senderId,
-    senderName,
-    content,
-    timestamp: serverTimestamp(),
-    messageType,
+  await api(`/api/rooms/${roomId}/messages`, {
+    method: "POST",
+    body: JSON.stringify({ senderId, senderName, content, messageType }),
   });
 }
-
-// ---------- Ratings (public rooms only) ----------
 
 export async function rateRoom(
   roomId: string,
   userId: string,
   stars: number
 ): Promise<void> {
-  const ratingRef = doc(db, "rooms", roomId, "ratings", userId);
-  const existing = await getDoc(ratingRef);
-  await setDoc(ratingRef, {
-    stars,
-    userId,
-    roomId,
-    createdAt: existing.exists() ? existing.data()?.createdAt : serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-  // Recompute aggregate
-  const all = await getDocs(collection(db, "rooms", roomId, "ratings"));
-  let total = 0;
-  all.forEach((d) => (total += (d.data().stars as number) ?? 0));
-  const count = all.size;
-  await updateDoc(doc(roomsCol, roomId), {
-    averageRating: count > 0 ? total / count : 0,
-    totalRatings: count,
+  await api(`/api/rooms/${roomId}/ratings`, {
+    method: "POST",
+    body: JSON.stringify({ userId, stars }),
   });
 }
 
@@ -199,6 +157,6 @@ export async function getUserRating(
   roomId: string,
   userId: string
 ): Promise<number> {
-  const snap = await getDoc(doc(db, "rooms", roomId, "ratings", userId));
-  return snap.exists() ? ((snap.data().stars as number) ?? 0) : 0;
+  const res = await api<{ stars: number }>(`/api/rooms/${roomId}/ratings/${userId}`);
+  return res.stars ?? 0;
 }

@@ -7,97 +7,121 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  updatePassword,
-  reauthenticateWithCredential,
-  EmailAuthProvider,
-  type User,
-} from "firebase/auth";
-import { auth, googleProvider, isFirebaseConfigured } from "../lib/firebase";
-import { ensureUserDoc, getUserProfile } from "../services/userService";
-import type { UserProfile } from "../types";
+import { GoogleOAuthProvider, googleLogout } from "@react-oauth/google";
+import { api, getToken, isApiConfigured, setToken } from "../lib/api";
+import { disconnectSocket, getSocket } from "../lib/socket";
+import type { AuthUser, UserProfile } from "../types";
 
 interface AuthContextValue {
-  user: User | null;
+  user: AuthUser | null;
   profile: UserProfile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<void>;
   signUpEmail: (name: string, email: string, password: string) => Promise<void>;
-  signInGoogle: () => Promise<void>;
+  signInGoogleWithCredential: (credential: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+function profileToAuthUser(p: UserProfile): AuthUser {
+  return {
+    uid: p.uid,
+    email: p.email,
+    displayName: p.displayName,
+    hasPassword: Boolean(p.hasPassword),
+  };
+}
+
+function AuthCore({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const applySession = useCallback((token: string, profileData: UserProfile) => {
+    setToken(token);
+    setProfile(profileData);
+    setUser(profileToAuthUser(profileData));
+    getSocket();
+  }, []);
+
   const refreshProfile = useCallback(async () => {
-    const current = auth.currentUser;
-    if (current) {
-      setProfile(await getUserProfile(current.uid));
-    } else {
+    const token = getToken();
+    if (!token) {
+      setUser(null);
       setProfile(null);
+      return;
     }
+    const res = await api<{ user: UserProfile }>("/api/auth/me");
+    setProfile(res.user);
+    setUser(profileToAuthUser(res.user));
   }, []);
 
   useEffect(() => {
-    if (!isFirebaseConfigured) {
+    if (!isApiConfigured()) {
       setLoading(false);
       return;
     }
-    const unsub = onAuthStateChanged(auth, async (u) => {
-      setUser(u);
-      if (u) {
-        try {
-          await ensureUserDoc(u);
-          setProfile(await getUserProfile(u.uid));
-        } catch (e) {
-          console.error("Failed to load profile", e);
-        }
-      } else {
-        setProfile(null);
-      }
+    const token = getToken();
+    if (!token) {
       setLoading(false);
-    });
-    return unsub;
-  }, []);
+      return;
+    }
+    refreshProfile()
+      .then(() => getSocket())
+      .catch(() => {
+        setToken(null);
+        setUser(null);
+        setProfile(null);
+        disconnectSocket();
+      })
+      .finally(() => setLoading(false));
+  }, [refreshProfile]);
 
   const signInEmail = async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email, password);
+    const res = await api<{ token: string; user: UserProfile }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    applySession(res.token, res.user);
   };
 
   const signUpEmail = async (name: string, email: string, password: string) => {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(cred.user, { displayName: name });
-    await ensureUserDoc(cred.user);
-    await refreshProfile();
+    const res = await api<{ token: string; user: UserProfile }>("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    });
+    applySession(res.token, res.user);
   };
 
-  const signInGoogle = async () => {
-    await signInWithPopup(auth, googleProvider);
+  const signInGoogleWithCredential = async (credential: string) => {
+    const res = await api<{ token: string; user: UserProfile }>("/api/auth/google", {
+      method: "POST",
+      body: JSON.stringify({ credential }),
+    });
+    applySession(res.token, res.user);
   };
 
   const changePassword = async (currentPassword: string, newPassword: string) => {
-    const current = auth.currentUser;
-    if (!current?.email) throw new Error("Not signed in with email/password.");
-    const cred = EmailAuthProvider.credential(current.email, currentPassword);
-    await reauthenticateWithCredential(current, cred);
-    await updatePassword(current, newPassword);
+    await api("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    await refreshProfile();
   };
 
   const logout = async () => {
-    await signOut(auth);
+    try {
+      googleLogout();
+    } catch {
+      /* Google provider may be unavailable */
+    }
+    setToken(null);
+    setUser(null);
+    setProfile(null);
+    disconnectSocket();
   };
 
   return (
@@ -109,13 +133,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshProfile,
         signInEmail,
         signUpEmail,
-        signInGoogle,
+        signInGoogleWithCredential,
         changePassword,
         logout,
       }}
     >
       {children}
     </AuthContext.Provider>
+  );
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+
+  if (!clientId) {
+    return <AuthCore>{children}</AuthCore>;
+  }
+
+  return (
+    <GoogleOAuthProvider clientId={clientId}>
+      <AuthCore>{children}</AuthCore>
+    </GoogleOAuthProvider>
   );
 }
 

@@ -8,7 +8,6 @@ import {
 import {
   assertCameraSlot,
   CameraLimitError,
-  deleteWebcamSignal,
   leaveLiveMember,
   sendWebcamSignal,
   subscribeToLiveMembers,
@@ -50,8 +49,8 @@ function cameraErrorMessage(err: unknown): string {
 }
 
 function isStale(seenAt: LiveMember["seenAt"]): boolean {
-  if (!seenAt || typeof seenAt.toMillis !== "function") return false;
-  return Date.now() - seenAt.toMillis() > MEMBER_STALE_MS;
+  if (seenAt == null) return false;
+  return Date.now() - seenAt > MEMBER_STALE_MS;
 }
 
 function stopTracks(stream: MediaStream | null) {
@@ -272,19 +271,8 @@ export function useRoomWebcam(
     let cancelled = false;
     const session = ++sessionRef.current;
 
-    void upsertLiveMember(roomId, uid, displayNameRef.current, false).catch(
-      (err) => {
-        if (!cancelled) setError(cameraErrorMessage(err));
-      }
-    );
-
     const unsubMembers = subscribeToLiveMembers(roomId, (members) => {
       if (cancelled) return;
-      for (const m of members) {
-        if (m.uid !== uid && isStale(m.seenAt)) {
-          void leaveLiveMember(roomId, m.uid);
-        }
-      }
       const live = members.filter((m) => m.uid === uid || !isStale(m.seenAt));
       const others = live.filter((m) => m.uid !== uid);
       const cameras = live.filter((m) => m.cameraOn);
@@ -300,11 +288,16 @@ export function useRoomWebcam(
 
     const unsubSignals = subscribeToWebcamSignals(roomId, uid, (signal) => {
       ingestSignalRef.current(signal);
-      void deleteWebcamSignal(roomId, signal.id);
     });
 
+    void upsertLiveMember(roomId, displayNameRef.current, false).catch(
+      (err) => {
+        if (!cancelled) setError(cameraErrorMessage(err));
+      }
+    );
+
     const beat = window.setInterval(() => {
-      void touchLiveMember(roomId, uid, {
+      void touchLiveMember(roomId, {
         displayName: displayNameRef.current,
         cameraOn: cameraOnRef.current,
       }).catch(() => {});
@@ -314,7 +307,7 @@ export function useRoomWebcam(
       stopTracks(localStreamRef.current);
       localStreamRef.current = null;
       closeAllPeersRef.current();
-      void leaveLiveMember(roomId, uid);
+      void leaveLiveMember(roomId);
     };
     window.addEventListener("pagehide", onPageHide);
 
@@ -337,14 +330,14 @@ export function useRoomWebcam(
         // Compare against the latest session so Strict Mode remounts keep presence.
         // eslint-disable-next-line react-hooks/exhaustive-deps -- read latest session on purpose
         if (sessionRef.current !== session) return;
-        void leaveLiveMember(roomId, uid);
+        void leaveLiveMember(roomId);
       });
     };
   }, [enabled, roomId, uid]);
 
   useEffect(() => {
     if (!enabled || !roomId || !uid) return;
-    void touchLiveMember(roomId, uid, { displayName }).catch(() => {});
+    void touchLiveMember(roomId, { displayName }).catch(() => {});
   }, [displayName, enabled, roomId, uid]);
 
   const startCamera = useCallback(async () => {
@@ -352,7 +345,7 @@ export function useRoomWebcam(
     setBusy(true);
     setError(null);
     try {
-      await assertCameraSlot(roomId, uid);
+      await assertCameraSlot(roomId);
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user" },
         audio: false,
@@ -363,7 +356,7 @@ export function useRoomWebcam(
       for (const slot of peersRef.current.values()) {
         attachVideoTrack(slot.pc, track);
       }
-      await upsertLiveMember(roomId, uid, displayNameRef.current, true);
+      await upsertLiveMember(roomId, displayNameRef.current, true);
       cameraOnRef.current = true;
       setCameraOn(true);
     } catch (err) {
@@ -391,7 +384,7 @@ export function useRoomWebcam(
     setCameraOn(false);
     setError(null);
     try {
-      await upsertLiveMember(roomId, uid, displayNameRef.current, false);
+      await upsertLiveMember(roomId, displayNameRef.current, false);
     } catch (err) {
       setError(cameraErrorMessage(err));
     }

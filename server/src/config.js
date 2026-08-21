@@ -1,0 +1,22 @@
+import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, "..", ".env") });
+
+export const config = {
+  port: Number(process.env.PORT) || 3001,
+  mongoUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/sportify",
+  jwtSecret: process.env.JWT_SECRET || "dev-secret-change-me",
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
+  clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  googleClientId: process.env.GOOGLE_CLIENT_ID || "",
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID || "sportify-65c85",
+  firebaseScrypt: {
+    signerKey: process.env.FIREBASE_SCRYPT_SIGNER_KEY || "",
+    saltSeparator: process.env.FIREBASE_SCRYPT_SALT_SEPARATOR || "Bw==",
+    rounds: Number(process.env.FIREBASE_SCRYPT_ROUNDS) || 8,
+    memCost: Number(process.env.FIREBASE_SCRYPT_MEM_COST) || 14,
+  },
+};

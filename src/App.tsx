@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
-import { isFirebaseConfigured } from "./lib/firebase";
+import { isApiConfigured } from "./lib/api";
 import Navbar from "./components/Navbar";
 import LoginPage from "./pages/LoginPage";
 import LobbyPage from "./pages/LobbyPage";
@@ -33,17 +33,16 @@ function Protected({ children }: { children: ReactNode }) {
 export default function App() {
   const { user, loading } = useAuth();
 
-  if (!isFirebaseConfigured) {
+  if (!isApiConfigured()) {
     return (
       <div className="center-fill" style={{ minHeight: "100vh", padding: 24 }}>
-        <h1 style={{ fontSize: 24 }}>⚙️ Firebase setup needed</h1>
+        <h1 style={{ fontSize: 24 }}>API setup needed</h1>
         <p style={{ maxWidth: 520, textAlign: "center", lineHeight: 1.7 }}>
           Create a <code>.env</code> file in the project root (copy{" "}
-          <code>.env.example</code>) and set{" "}
-          <code>VITE_FIREBASE_API_KEY</code> to your Firebase web API key.
-          <br />
-          Find it in Firebase Console → Project settings → General → Your apps
-          → Web app. Then restart <code>npm run dev</code>.
+          <code>.env.example</code>) and set <code>VITE_API_URL</code> to your
+          backend (default <code>http://localhost:3001</code>). Start the API
+          with <code>cd server && npm run dev</code>, then restart{" "}
+          <code>npm run dev</code>.
         </p>
       </div>
     );
