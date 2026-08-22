@@ -28,3 +28,8 @@ server/firebase-auth-export.json
 *.njsproj
 *.sln
 *.sw?
+
+# Local MediaMTX binary and generated certs (do not commit)
+tools/
+auto.crt
+auto.key

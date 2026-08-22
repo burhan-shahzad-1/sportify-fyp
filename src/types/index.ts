@@ -21,12 +21,16 @@ export interface UserProfile {
 
 export type RoomType = "public" | "private" | "rival";
 
+export type StreamMode = "none" | "youtube" | "live";
+
 export interface Room {
   roomId: string;
   name: string;
   description: string;
   roomType: RoomType;
   contentId: string;
+  streamMode?: StreamMode;
+  livePlaybackUrl?: string;
   participants: string[];
   createdAt: string | Date | null;
   hostId: string;

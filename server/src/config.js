@@ -12,6 +12,14 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   googleClientId: process.env.GOOGLE_CLIENT_ID || "",
+  mediaRtmpUrl: (process.env.MEDIA_RTMP_URL || "rtmp://localhost:1935/live").replace(
+    /\/$/,
+    ""
+  ),
+  mediaHlsBaseUrl: (process.env.MEDIA_HLS_BASE_URL || "http://localhost:8888/live").replace(
+    /\/$/,
+    ""
+  ),
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID || "sportify-65c85",
   firebaseScrypt: {
     signerKey: process.env.FIREBASE_SCRYPT_SIGNER_KEY || "",

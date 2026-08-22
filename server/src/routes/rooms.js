@@ -5,6 +5,7 @@ import { Message, toMessage } from "../models/Message.js";
 import { Rating } from "../models/Rating.js";
 import { authRequired } from "../middleware/auth.js";
 import { generateRoomCode } from "../utils/roomCode.js";
+import { applyStreamFields, ingestFor } from "../utils/liveStream.js";
 import { clearRoom as clearWebcamRoom } from "../webcamPresence.js";
 
 export async function listRooms() {
@@ -40,6 +41,7 @@ export function createRoomsRouter(io) {
         description = "",
         roomType = "public",
         contentId = "",
+        streamMode,
         hostId,
         team1Name = "",
         team2Name = "",
@@ -52,7 +54,7 @@ export function createRoomsRouter(io) {
       }
 
       const roomId = uuidv4();
-      const room = await Room.create({
+      const room = new Room({
         roomId,
         name,
         description,
@@ -69,9 +71,30 @@ export function createRoomsRouter(io) {
         averageRating: 0,
         totalRatings: 0,
       });
+      applyStreamFields(room, { streamMode, contentId });
+      await room.save();
 
       io.emit("rooms:update", await listRooms());
       res.status(201).json({ roomId: room.roomId, room: toRoom(room) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.get("/:roomId/ingest", authRequired, async (req, res, next) => {
+    try {
+      const room = await Room.findOne({ roomId: req.params.roomId });
+      if (!room) return res.status(404).json({ error: "Room not found" });
+      if (room.hostId !== req.auth.uid) {
+        return res.status(403).json({ error: "Only the host can view ingest settings" });
+      }
+      const mode = room.streamMode || (room.contentId ? "youtube" : "none");
+      if (mode !== "live") {
+        return res.status(400).json({ error: "This room is not set to live streaming" });
+      }
+      applyStreamFields(room, { streamMode: "live" });
+      if (room.isModified()) await room.save();
+      res.json(ingestFor(room.liveStreamKey));
     } catch (e) {
       next(e);
     }
@@ -84,9 +107,21 @@ export function createRoomsRouter(io) {
       if (room.hostId !== req.auth.uid) {
         return res.status(403).json({ error: "Only the host can update this room" });
       }
-      const allowed = ["name", "description", "roomType", "contentId"];
+      const allowed = ["name", "description", "roomType"];
       for (const key of allowed) {
         if (req.body?.[key] !== undefined) room[key] = req.body[key];
+      }
+      if (req.body?.streamMode !== undefined || req.body?.contentId !== undefined) {
+        const nextMode =
+          req.body.streamMode !== undefined
+            ? req.body.streamMode
+            : req.body.contentId
+              ? "youtube"
+              : room.streamMode || "none";
+        applyStreamFields(room, {
+          streamMode: nextMode,
+          contentId: req.body.contentId,
+        });
       }
       await room.save();
       const payload = toRoom(room);

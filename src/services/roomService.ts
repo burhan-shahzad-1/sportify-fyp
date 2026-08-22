@@ -1,6 +1,6 @@
 import { api } from "../lib/api";
 import { getSocket } from "../lib/socket";
-import type { Message, Room, RoomType } from "../types";
+import type { Message, Room, RoomType, StreamMode } from "../types";
 
 export function subscribeToRooms(cb: (rooms: Room[]) => void): () => void {
   const socket = getSocket();
@@ -54,6 +54,7 @@ export interface CreateRoomInput {
   description: string;
   roomType: RoomType;
   contentId: string;
+  streamMode?: StreamMode;
   hostId: string;
   team1Name: string;
   team2Name: string;
@@ -69,12 +70,24 @@ export async function createRoom(input: CreateRoomInput): Promise<string> {
 
 export async function updateRoom(
   roomId: string,
-  data: Partial<Pick<Room, "name" | "description" | "roomType" | "contentId">>
+  data: Partial<
+    Pick<Room, "name" | "description" | "roomType" | "contentId" | "streamMode">
+  >
 ): Promise<void> {
   await api(`/api/rooms/${roomId}`, {
     method: "PATCH",
     body: JSON.stringify(data),
   });
+}
+
+export interface RoomIngest {
+  rtmpUrl: string;
+  streamKey: string;
+  playbackUrl: string;
+}
+
+export async function getRoomIngest(roomId: string): Promise<RoomIngest> {
+  return api<RoomIngest>(`/api/rooms/${roomId}/ingest`);
 }
 
 export async function joinRoom(roomId: string, userId: string): Promise<void> {

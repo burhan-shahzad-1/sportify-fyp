@@ -1,0 +1,26 @@
+# Sportify — OBS publishes RTMP; browsers play HLS.
+# OBS: Server rtmp://HOST:1935/live   Stream key = room key from the host UI.
+
+logLevel: info
+
+rtsp: no
+webrtc: no
+srt: no
+
+rtmp: yes
+rtmpAddress: :1935
+
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ["*"]
+hlsAlwaysRemux: no
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+
+pathDefaults:
+  source: publisher
+
+paths:
+  all_others: {}

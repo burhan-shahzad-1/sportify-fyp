@@ -9,16 +9,24 @@ import {
   updateRoom,
   rateRoom,
   getUserRating,
+  getRoomIngest,
+  type RoomIngest,
 } from "../services/roomService";
-import { getVideo, getYouTubeEmbedUrl } from "../services/contentService";
+import { getVideo, getYouTubeEmbedUrl, getVideos } from "../services/contentService";
 import { getUserProfiles } from "../services/userService";
-import type { Message, Room } from "../types";
+import type { Message, Room, StreamMode, VideoContent } from "../types";
 import StarRating from "../components/StarRating";
 import Avatar from "../components/Avatar";
 import WebcamStrip from "../components/WebcamStrip";
+import LivePlayer from "../components/LivePlayer";
+import ObsIngestPanel from "../components/ObsIngestPanel";
 import { useRoomWebcam } from "../hooks/useRoomWebcam";
 
 const EMOJIS = ["🔥", "⚽", "🏀", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
+
+function streamModeOf(room: Room): StreamMode {
+  return room.streamMode || (room.contentId ? "youtube" : "none");
+}
 
 export default function RoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -37,10 +45,15 @@ export default function RoomPage() {
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editStreamMode, setEditStreamMode] = useState<StreamMode>("none");
+  const [editContentId, setEditContentId] = useState("");
+  const [videos, setVideos] = useState<VideoContent[]>([]);
+  const [ingest, setIngest] = useState<RoomIngest | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const isHost = room?.hostId === user?.uid;
   const displayName = profile?.displayName || user?.displayName || "Player";
+  const mode = room ? streamModeOf(room) : "none";
   const webcam = useRoomWebcam(
     roomId,
     user?.uid ?? "",
@@ -64,6 +77,24 @@ export default function RoomPage() {
       unsubMsgs();
     };
   }, [roomId, user]);
+
+  useEffect(() => {
+    if (!isHost || !roomId || mode !== "live") {
+      setIngest(null);
+      return;
+    }
+    let cancelled = false;
+    getRoomIngest(roomId)
+      .then((data) => {
+        if (!cancelled) setIngest(data);
+      })
+      .catch(() => {
+        if (!cancelled) setIngest(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isHost, roomId, mode, room?.livePlaybackUrl]);
 
   // Load video embed when contentId changes
   const contentId = room?.contentId;
@@ -148,6 +179,8 @@ export default function RoomPage() {
     await updateRoom(roomId, {
       name: editName.trim() || room!.name,
       description: editDesc.trim(),
+      streamMode: editStreamMode,
+      contentId: editStreamMode === "youtube" ? editContentId : "",
     });
     setEditing(false);
   };
@@ -186,6 +219,7 @@ export default function RoomPage() {
         <div className="room-header__info">
           <div className="room-header__title-row">
             <span className={`badge badge--${room.roomType}`}>{room.roomType}</span>
+            {mode === "live" && <span className="badge badge--live">LIVE</span>}
             <h1>{room.name}</h1>
           </div>
           {room.description && <p>{room.description}</p>}
@@ -233,6 +267,9 @@ export default function RoomPage() {
                   setEditing(true);
                   setEditName(room.name);
                   setEditDesc(room.description);
+                  setEditStreamMode(streamModeOf(room));
+                  setEditContentId(room.contentId || "");
+                  getVideos().then(setVideos).catch(() => {});
                 }}
               >
                 Edit
@@ -249,7 +286,9 @@ export default function RoomPage() {
         {/* Video + rating */}
         <div className="room-video-col">
           <div className="room-video card">
-            {embedUrl ? (
+            {mode === "live" && room.livePlaybackUrl ? (
+              <LivePlayer src={room.livePlaybackUrl} title={room.name} />
+            ) : embedUrl ? (
               <iframe
                 src={embedUrl}
                 title={room.name}
@@ -260,10 +299,12 @@ export default function RoomPage() {
               <div className="room-video__placeholder">
                 <span>📺</span>
                 <p>No stream attached to this room</p>
-                <small>The host can attach a video by editing the room.</small>
+                <small>The host can attach a YouTube video or go live from Edit.</small>
               </div>
             )}
           </div>
+
+          {isHost && ingest && <ObsIngestPanel ingest={ingest} />}
 
           {webcam.error && <p className="error-text">{webcam.error}</p>}
 
@@ -384,6 +425,35 @@ export default function RoomPage() {
                   onChange={(e) => setEditDesc(e.target.value)}
                 />
               </div>
+              <div>
+                <label className="label">Match feed</label>
+                <select
+                  className="select"
+                  value={editStreamMode}
+                  onChange={(e) => setEditStreamMode(e.target.value as StreamMode)}
+                >
+                  <option value="none">Chat only</option>
+                  <option value="youtube">YouTube / library</option>
+                  <option value="live">Go live (OBS)</option>
+                </select>
+              </div>
+              {editStreamMode === "youtube" && (
+                <div>
+                  <label className="label">Video</label>
+                  <select
+                    className="select"
+                    value={editContentId}
+                    onChange={(e) => setEditContentId(e.target.value)}
+                  >
+                    <option value="">Select a video</option>
+                    {videos.map((v) => (
+                      <option key={v.contentId} value={v.contentId}>
+                        {v.title || v.contentId}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
             <div className="modal__actions">
               <button className="btn btn--ghost" onClick={() => setEditing(false)}>

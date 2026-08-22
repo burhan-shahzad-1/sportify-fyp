@@ -18,6 +18,9 @@ export default function RoomCard({ room, isHost, onJoin, onDelete }: RoomCardPro
           {room.roomType}
         </span>
         {isHost && <span className="room-card__host-tag">HOST</span>}
+        {room.streamMode === "live" && (
+          <span className="badge badge--live">LIVE</span>
+        )}
       </div>
 
       <h3 className="room-card__name">{room.name}</h3>

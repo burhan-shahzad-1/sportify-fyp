@@ -3,12 +3,18 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { createRoom } from "../services/roomService";
 import { getVideos, getSports, getTeams } from "../services/contentService";
-import type { RoomType, Sport, Team, VideoContent } from "../types";
+import type { RoomType, Sport, StreamMode, Team, VideoContent } from "../types";
 
 const ROOM_TYPES: { value: RoomType; label: string; hint: string }[] = [
   { value: "public", label: "Public", hint: "Anyone can join and rate the room." },
   { value: "private", label: "Private", hint: "Joining requires a 6-character access code." },
   { value: "rival", label: "Rival", hint: "Competitive room for opposing fan bases." },
+];
+
+const STREAM_MODES: { value: StreamMode; label: string; hint: string }[] = [
+  { value: "none", label: "Chat only", hint: "No match feed — just chat and webcams." },
+  { value: "youtube", label: "YouTube / library", hint: "Embed a video from the content library." },
+  { value: "live", label: "Go live (OBS)", hint: "Push RTMP from OBS; viewers watch HLS in the room." },
 ];
 
 export default function CreateRoomPage() {
@@ -19,6 +25,7 @@ export default function CreateRoomPage() {
   const [description, setDescription] = useState("");
   const [roomType, setRoomType] = useState<RoomType>("public");
   const [contentId, setContentId] = useState("");
+  const [streamMode, setStreamMode] = useState<StreamMode>("none");
   const [sportName, setSportName] = useState("");
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
@@ -52,7 +59,8 @@ export default function CreateRoomPage() {
         name: name.trim(),
         description: description.trim(),
         roomType,
-        contentId,
+        contentId: streamMode === "youtube" ? contentId : "",
+        streamMode,
         hostId: user!.uid,
         team1Name: team1,
         team2Name: team2,
@@ -111,20 +119,46 @@ export default function CreateRoomPage() {
         </div>
 
         <div>
-          <label className="label">Video / stream</label>
-          <select
-            className="select"
-            value={contentId}
-            onChange={(e) => setContentId(e.target.value)}
-          >
-            <option value="">No video (chat only)</option>
-            {videos.map((v) => (
-              <option key={v.contentId} value={v.contentId}>
-                {v.title || v.contentId}
-              </option>
+          <label className="label">Match feed</label>
+          <div className="create-form__types">
+            {STREAM_MODES.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                className={`type-card ${streamMode === m.value ? "type-card--active" : ""}`}
+                onClick={() => setStreamMode(m.value)}
+              >
+                <strong>{m.label}</strong>
+                <span>{m.hint}</span>
+              </button>
             ))}
-          </select>
+          </div>
         </div>
+
+        {streamMode === "youtube" && (
+          <div>
+            <label className="label">Video / stream</label>
+            <select
+              className="select"
+              value={contentId}
+              onChange={(e) => setContentId(e.target.value)}
+            >
+              <option value="">Select a video</option>
+              {videos.map((v) => (
+                <option key={v.contentId} value={v.contentId}>
+                  {v.title || v.contentId}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {streamMode === "live" && (
+          <p className="create-form__hint">
+            After you create the room, copy the OBS server URL and stream key from
+            the host panel. Start MediaMTX with <code>docker compose up mediamtx</code>.
+          </p>
+        )}
 
         <div className="create-form__row">
           <div>
