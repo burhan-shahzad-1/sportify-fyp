@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "vite",
     "dev:server": "npm --prefix server run dev",
+    "restore-data": "node scripts/restore-data.js",
+    "migrate": "npm --prefix server run migrate",
+    "db:stats": "npm --prefix server run db:stats",
+    "seed": "npm --prefix server run seed",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

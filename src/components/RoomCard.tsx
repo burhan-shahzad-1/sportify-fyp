@@ -1,4 +1,5 @@
 import type { Room } from "../types";
+import { teamLogo } from "../lib/teamLogos";
 import StarRating from "./StarRating";
 
 interface RoomCardProps {
@@ -6,32 +7,60 @@ interface RoomCardProps {
   isHost: boolean;
   onJoin: (room: Room) => void;
   onDelete?: (room: Room) => void;
+  teamLogos?: Record<string, string>;
 }
 
-export default function RoomCard({ room, isHost, onJoin, onDelete }: RoomCardProps) {
+function TeamMark({ name, logo }: { name: string; logo?: string }) {
+  const initial = (name || "?").slice(0, 1).toUpperCase();
   return (
-    <div className="card card--hover room-card fade-up">
+    <div className="room-card__team">
+      <div className="room-card__crest">
+        {logo ? (
+          <img src={logo} alt={`${name} badge`} loading="lazy" />
+        ) : (
+          <span className="room-card__team-fallback">{initial}</span>
+        )}
+      </div>
+      <small>{name || "TBD"}</small>
+    </div>
+  );
+}
+
+export default function RoomCard({
+  room,
+  isHost,
+  onJoin,
+  onDelete,
+  teamLogos = {},
+}: RoomCardProps) {
+  const hasMatch = Boolean(room.team1Name || room.team2Name);
+  const logo1 = teamLogo(room.team1Name, teamLogos);
+  const logo2 = teamLogo(room.team2Name, teamLogos);
+
+  return (
+    <article className="card card--hover room-card fade-up">
       <div className="room-card__top">
-        <span className={`badge badge--${room.roomType}`}>
-          {room.roomType === "private" && "🔒 "}
-          {room.roomType === "rival" && "⚔ "}
-          {room.roomType}
-        </span>
+        <div className="room-card__badges">
+          <span className={`badge badge--${room.roomType}`}>{room.roomType}</span>
+          <span className="badge badge--live">Live</span>
+        </div>
         {isHost && <span className="room-card__host-tag">HOST</span>}
       </div>
 
-      <h3 className="room-card__name">{room.name}</h3>
-      {room.description && (
-        <p className="room-card__desc">{room.description}</p>
+      {hasMatch ? (
+        <div className="room-card__match">
+          <TeamMark name={room.team1Name} logo={logo1} />
+          <em>VS</em>
+          <TeamMark name={room.team2Name} logo={logo2} />
+        </div>
+      ) : (
+        <h3 className="room-card__name">{room.name}</h3>
       )}
 
-      {(room.team1Name || room.team2Name) && (
-        <div className="room-card__match">
-          <span>{room.team1Name || "TBD"}</span>
-          <em>vs</em>
-          <span>{room.team2Name || "TBD"}</span>
-        </div>
-      )}
+      <div className="room-card__info">
+        <h3>{room.name}</h3>
+        {room.description && <p>{room.description}</p>}
+      </div>
 
       <div className="room-card__meta">
         {room.roomType === "public" && room.totalRatings > 0 ? (
@@ -40,12 +69,17 @@ export default function RoomCard({ room, isHost, onJoin, onDelete }: RoomCardPro
             <small>({room.totalRatings})</small>
           </span>
         ) : (
-          <span />
+          <span className="room-card__participants">
+            {room.participants.length} watching
+          </span>
         )}
-        <span className="room-card__participants">
-          {room.participants.length}{" "}
-          {room.participants.length === 1 ? "member" : "members"}
-        </span>
+        <div className="room-card__avatars" aria-hidden>
+          {room.participants.slice(0, 3).map((id) => (
+            <span key={id} className="room-card__avatar-dot">
+              {id.slice(-1).toUpperCase()}
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className="room-card__actions">
@@ -58,6 +92,6 @@ export default function RoomCard({ room, isHost, onJoin, onDelete }: RoomCardPro
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }

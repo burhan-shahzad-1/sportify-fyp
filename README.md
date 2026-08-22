@@ -59,7 +59,27 @@ Set the **same** Google OAuth Web Client ID in:
 
 Create the OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (Authorized JavaScript origins: `http://localhost:5173`). Add your Gmail under OAuth consent screen → Test users while the app is in Testing mode.
 
-### 4. Migrate existing Firebase data (optional)
+### 4. Restore old Firebase data (Flutter app → this web app)
+
+```bash
+# 1. Download Firebase service account JSON → server/serviceAccountKey.json
+#    (Firebase Console → sportify-65c85 → Project settings → Service accounts)
+# 2. From repo root:
+npm run restore-data
+```
+
+Optional for **email/password** accounts from Firebase:
+
+```bash
+firebase login
+firebase auth:export server/firebase-auth-export.json --project sportify-65c85
+# Set FIREBASE_SCRYPT_* in server/.env from Firebase Auth password hash parameters
+npm run restore-data
+```
+
+Check counts: `npm run db:stats`
+
+### 5. Migrate existing Firebase data (optional, manual)
 
 1. Download a Firebase **service account** JSON → save as `server/serviceAccountKey.json` (gitignored).
 2. Optional: export Auth users for password hashes:
@@ -77,9 +97,18 @@ Create the OAuth client in [Google Cloud Console](https://console.cloud.google.c
 
 - `npm run dev` — Vite frontend
 - `npm run dev:server` — Express API (from root)
+- `npm run seed` — load demo sports, teams, rooms, users (for frontend work)
 - `npm run build` — type-check + production build
 - `npm run lint` — ESLint
 - `cd server && npm run migrate` — Firestore → MongoDB migration
+
+### Demo login (after `npm run seed`)
+
+| Email | Password |
+| --- | --- |
+| `demo@sportify.app` | `demo1234` |
+
+Same password for `aisha@sportify.app`, `zoha@sportify.app`, `host@sportify.app`, `ali@sportify.app`. Private room code: `SPORT1`.
 
 ## Project layout
 

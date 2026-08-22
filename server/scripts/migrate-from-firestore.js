@@ -351,6 +351,26 @@ async function main() {
   await migrateSports(db);
 
   console.log("Migration complete.");
+  console.log("\nCounts in MongoDB:");
+  const dbMongo = mongoose.connection.db;
+  for (const name of [
+    "users",
+    "rooms",
+    "messages",
+    "ratings",
+    "friendships",
+    "videos",
+    "teams",
+    "sports",
+  ]) {
+    let n = 0;
+    try {
+      n = await dbMongo.collection(name).countDocuments();
+    } catch {
+      /* collection may not exist yet */
+    }
+    console.log(`  ${name}: ${n}`);
+  }
   await mongoose.disconnect();
   process.exit(0);
 }
