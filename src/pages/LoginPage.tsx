@@ -9,6 +9,9 @@ function friendlyAuthError(e: unknown): string {
   if (/at least 6/i.test(msg)) return "Password should be at least 6 characters.";
   if (/valid email/i.test(msg)) return "Please enter a valid email address.";
   if (/cancelled|popup/i.test(msg)) return "Google sign-in was cancelled.";
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+    return "Can't reach the API. Make sure the server is running on http://localhost:3001.";
+  }
   if (/not configured/i.test(msg)) {
     return "Google sign-in is not configured. Set VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID.";
   }

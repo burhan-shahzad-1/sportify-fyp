@@ -21,12 +21,16 @@ export interface UserProfile {
 
 export type RoomType = "public" | "private" | "rival";
 
+export type StreamMode = "none" | "youtube" | "live";
+
 export interface Room {
   roomId: string;
   name: string;
   description: string;
   roomType: RoomType;
   contentId: string;
+  streamMode?: StreamMode;
+  livePlaybackUrl?: string;
   participants: string[];
   createdAt: string | Date | null;
   hostId: string;
@@ -37,6 +41,24 @@ export interface Room {
   competitiveFeatures: Record<string, unknown>;
   averageRating: number;
   totalRatings: number;
+}
+
+export interface LiveMember {
+  uid: string;
+  displayName: string;
+  cameraOn: boolean;
+  seenAt: number | null;
+}
+
+export type WebcamSignalKind = "offer" | "answer" | "ice";
+
+export interface WebcamSignal {
+  id: string;
+  from: string;
+  to: string;
+  type: WebcamSignalKind;
+  sdp?: string;
+  candidate?: RTCIceCandidateInit | null;
 }
 
 export type MessageType = "chat" | "system";

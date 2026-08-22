@@ -42,7 +42,9 @@ export default function RoomCard({
       <div className="room-card__top">
         <div className="room-card__badges">
           <span className={`badge badge--${room.roomType}`}>{room.roomType}</span>
-          <span className="badge badge--live">Live</span>
+          {room.streamMode === "live" ? (
+            <span className="badge badge--live">Live</span>
+          ) : null}
         </div>
         {isHost && <span className="room-card__host-tag">HOST</span>}
       </div>

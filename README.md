@@ -11,6 +11,7 @@ A real-time sports social platform: create watch-party rooms, stream matches tog
 | Database | MongoDB (Atlas or local) via Mongoose |
 | Realtime | Socket.io |
 | Auth | JWT (email/password) + Google OAuth |
+| Live video | MediaMTX (RTMP ingest → HLS playback), OBS Studio |
 
 This is the web rewrite of the original Flutter/Firebase app. Data now lives in MongoDB (`users`, `rooms`, `messages`, `ratings`, `friendships`, `videos`, `teams`, `sports`).
 
@@ -20,66 +21,114 @@ This is the web rewrite of the original Flutter/Firebase app. Data now lives in 
 - **Lobby** — featured public rooms, favorite-teams sidebar, browse teams by sport
 - **Rooms** — create public / private / rival rooms, search & filter, host edit/delete
 - **Private rooms** — 6-character access codes; host can copy/share the code
-- **Watch party** — YouTube stream embed per room
+- **Watch party** — YouTube embed **or** live HLS from OBS (RTMP → MediaMTX)
 - **Live chat** — Socket.io chat with emoji picker
+- **Webcam** — share your camera in a room (WebRTC, max 4 live cameras)
 - **Ratings** — 1–5 star ratings on public rooms with live averages
 - **Friends** — search users, send/accept/decline requests, remove friends
 - **Profile** — display name, bio, favorite teams per sport
 
-## Setup
+## How to run (local)
 
-**Do not commit `.env` files.** Copy from the examples only; real secrets stay on your machine.
+You need **Node.js**, **npm**, and **MongoDB** (local or [Atlas](https://www.mongodb.com/atlas)). For live OBS streaming you also need [OBS Studio](https://obsproject.com/). Docker is optional.
 
-### 1. MongoDB
+**Do not commit `.env` files.** Copy from the examples only.
 
-Use a local MongoDB instance or [MongoDB Atlas](https://www.mongodb.com/atlas). Put the connection string in `server/.env` as `MONGODB_URI`.
+### 1. Env files (once)
 
-### 2. Backend API
+**Backend** — `server/.env` (copy from `server/.env.example`):
+
+```
+PORT=3001
+MONGODB_URI=mongodb://127.0.0.1:27017/sportify
+JWT_SECRET=change-me-to-a-long-random-string
+JWT_EXPIRES_IN=7d
+CLIENT_ORIGIN=http://localhost:5173
+GOOGLE_CLIENT_ID=your-google-oauth-web-client-id.apps.googleusercontent.com
+MEDIA_RTMP_URL=rtmp://localhost:1935/live
+MEDIA_HLS_BASE_URL=http://localhost:8888/live
+```
+
+Use your Atlas URI in `MONGODB_URI` if you are not running MongoDB locally.
+
+**Frontend** — repo root `.env` (copy from `.env.example`):
+
+```
+VITE_API_URL=http://localhost:3001
+VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id.apps.googleusercontent.com
+```
+
+Use the **same** Google Web Client ID in both files. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), authorized JavaScript origin: `http://localhost:5173`. Add your Gmail under OAuth consent screen → Test users while the app is in Testing mode.
+
+Email/password login works without Google.
+
+### 2. Three terminals
+
+Keep each process running. On Windows PowerShell, `copy` works instead of `cp`.
+
+**Terminal A — API** (`http://localhost:3001`)
 
 ```bash
 cd server
-cp .env.example .env   # then edit MONGODB_URI, JWT_SECRET, GOOGLE_CLIENT_ID
 npm install
-npm run dev            # http://localhost:3001
+npm run dev
 ```
 
-### 3. Frontend
+Wait for `MongoDB connected` and `Sportify API listening`. If you see `mongodb+srv DNS lookup failed; retrying…` then `MongoDB connected`, that is OK on some Windows networks.
+
+**Terminal B — frontend** (`http://localhost:5173`)
 
 ```bash
-# from repo root
-cp .env.example .env   # set VITE_API_URL and VITE_GOOGLE_CLIENT_ID
 npm install
-npm run dev            # http://localhost:5173
+npm run dev
 ```
 
-Set the **same** Google OAuth Web Client ID in:
+Open **http://localhost:5173**.
 
-- `VITE_GOOGLE_CLIENT_ID` (root `.env`)
-- `GOOGLE_CLIENT_ID` (`server/.env`)
+Optional demo data:
 
-Create the OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (Authorized JavaScript origins: `http://localhost:5173`). Add your Gmail under OAuth consent screen → Test users while the app is in Testing mode.
+```bash
+npm run seed
+```
 
-### 4. Restore old Firebase data (Flutter app → this web app)
+**Terminal C — live ingest (only if you will use OBS / Go live rooms)**
+
+Windows (no Docker):
+
+```bash
+npm run media:win
+```
+
+This downloads MediaMTX once and listens on **1935** (RTMP) and **8888** (HLS). Leave this terminal open.
+
+Docker alternative (engine must show *Engine running*):
+
+```bash
+docker compose up mediamtx
+```
+
+### 3. Go live with OBS
+
+1. In Sportify, create a room → **Go live (OBS)** (or Edit an existing room).
+2. Copy **Server** and **Stream key** from the host-only OBS panel.
+3. OBS → Settings → Stream → Service: **Custom** (not YouTube/Twitch).
+4. Paste Server (`rtmp://localhost:1935/live`) and Stream key.
+5. Add a source (webcam or your own video) → **Start Streaming**.
+6. Viewers in the room see HLS (a few seconds delay is normal). Chat and webcams are separate.
+
+YouTube library videos still work: pick **YouTube / library** when creating the room.
+
+For a public demo, run MediaMTX on a VPS and set `MEDIA_RTMP_URL` / `MEDIA_HLS_BASE_URL` to that host. Open firewall ports **1935** and **8888**.
+
+## Optional: restore / migrate Firebase data
 
 ```bash
 # 1. Download Firebase service account JSON → server/serviceAccountKey.json
-#    (Firebase Console → sportify-65c85 → Project settings → Service accounts)
 # 2. From repo root:
 npm run restore-data
 ```
 
-Optional for **email/password** accounts from Firebase:
-
-```bash
-firebase login
-firebase auth:export server/firebase-auth-export.json --project sportify-65c85
-# Set FIREBASE_SCRYPT_* in server/.env from Firebase Auth password hash parameters
-npm run restore-data
-```
-
-Check counts: `npm run db:stats`
-
-### 5. Migrate existing Firebase data (optional, manual)
+Or manually:
 
 1. Download a Firebase **service account** JSON → save as `server/serviceAccountKey.json` (gitignored).
 2. Optional: export Auth users for password hashes:
@@ -93,11 +142,16 @@ Check counts: `npm run db:stats`
    npm run migrate
    ```
 
+Check counts: `npm run db:stats`
+
 ## Scripts
 
 - `npm run dev` — Vite frontend
 - `npm run dev:server` — Express API (from root)
 - `npm run seed` — load demo sports, teams, rooms, users (for frontend work)
+- `npm run media:win` — MediaMTX on Windows (no Docker)
+- `npm run media` — MediaMTX via Docker
+- `npm run restore-data` — Firebase → MongoDB restore helper
 - `npm run build` — type-check + production build
 - `npm run lint` — ESLint
 - `cd server && npm run migrate` — Firestore → MongoDB migration
@@ -114,8 +168,11 @@ Same password for `aisha@sportify.app`, `zoha@sportify.app`, `host@sportify.app`
 
 ```
 sportify-fyp/
-  src/           # React frontend
-  server/        # Express + MongoDB API
-  .env.example   # frontend env template (safe to commit)
+  src/                 # React frontend
+  server/              # Express + MongoDB API
+  scripts/start-mediamtx.ps1
+  docker-compose.yml   # optional MediaMTX
+  mediamtx.yml
+  .env.example
   server/.env.example
 ```
