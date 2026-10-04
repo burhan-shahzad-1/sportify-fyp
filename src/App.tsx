@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { isApiConfigured } from "./lib/api";
-import Navbar from "./components/Navbar";
+import AppShell from "./components/AppShell";
 import LoginPage from "./pages/LoginPage";
 import LobbyPage from "./pages/LobbyPage";
 import RoomsPage from "./pages/RoomsPage";
@@ -22,12 +22,7 @@ function Protected({ children }: { children: ReactNode }) {
     );
   }
   if (!user) return <Navigate to="/login" replace />;
-  return (
-    <>
-      <Navbar />
-      {children}
-    </>
-  );
+  return <AppShell>{children}</AppShell>;
 }
 
 export default function App() {

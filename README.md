@@ -85,6 +85,12 @@ npm run dev
 
 Open **http://localhost:5173**.
 
+Optional demo data:
+
+```bash
+npm run seed
+```
+
 **Terminal C — live ingest (only if you will use OBS / Go live rooms)**
 
 Windows (no Docker):
@@ -114,7 +120,15 @@ YouTube library videos still work: pick **YouTube / library** when creating the 
 
 For a public demo, run MediaMTX on a VPS and set `MEDIA_RTMP_URL` / `MEDIA_HLS_BASE_URL` to that host. Open firewall ports **1935** and **8888**.
 
-## Optional: migrate Firebase data
+## Optional: restore / migrate Firebase data
+
+```bash
+# 1. Download Firebase service account JSON → server/serviceAccountKey.json
+# 2. From repo root:
+npm run restore-data
+```
+
+Or manually:
 
 1. Download a Firebase **service account** JSON → save as `server/serviceAccountKey.json` (gitignored).
 2. Optional: export Auth users for password hashes:
@@ -128,15 +142,27 @@ For a public demo, run MediaMTX on a VPS and set `MEDIA_RTMP_URL` / `MEDIA_HLS_B
    npm run migrate
    ```
 
+Check counts: `npm run db:stats`
+
 ## Scripts
 
 - `npm run dev` — Vite frontend
 - `npm run dev:server` — Express API (from root)
+- `npm run seed` — load demo sports, teams, rooms, users (for frontend work)
 - `npm run media:win` — MediaMTX on Windows (no Docker)
 - `npm run media` — MediaMTX via Docker
+- `npm run restore-data` — Firebase → MongoDB restore helper
 - `npm run build` — type-check + production build
 - `npm run lint` — ESLint
 - `cd server && npm run migrate` — Firestore → MongoDB migration
+
+### Demo login (after `npm run seed`)
+
+| Email | Password |
+| --- | --- |
+| `demo@sportify.app` | `demo1234` |
+
+Same password for `aisha@sportify.app`, `zoha@sportify.app`, `host@sportify.app`, `ali@sportify.app`. Private room code: `SPORT1`.
 
 ## Project layout
 

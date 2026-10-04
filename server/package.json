@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "migrate": "node scripts/migrate-from-firestore.js"
+    "migrate": "node scripts/migrate-from-firestore.js",
+    "db:stats": "node scripts/db-stats.js",
+    "seed": "node scripts/seed-demo.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

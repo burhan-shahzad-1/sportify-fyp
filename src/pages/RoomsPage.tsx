@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { subscribeToRooms, joinRoom, deleteRoom } from "../services/roomService";
-import type { Room, RoomType } from "../types";
+import { getTeams } from "../services/contentService";
+import { buildTeamLogoMap } from "../lib/teamLogos";
+import type { Room, RoomType, Team } from "../types";
 import RoomCard from "../components/RoomCard";
 import JoinRoomModal from "../components/JoinRoomModal";
 
@@ -13,23 +15,38 @@ export default function RoomsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const teamFilter = searchParams.get("team") ?? "";
+  const mineOnly = searchParams.get("mine") === "1";
+  const qParam = searchParams.get("q") ?? "";
 
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [search, setSearch] = useState("");
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [search, setSearch] = useState(qParam);
   const [filter, setFilter] = useState<Filter>("all");
   const [codeRoom, setCodeRoom] = useState<Room | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setSearch(qParam);
+  }, [qParam]);
 
   useEffect(() => {
     const unsub = subscribeToRooms((r) => {
       setRooms(r);
       setLoading(false);
     });
+    getTeams().then(setTeams).catch(console.error);
     return unsub;
   }, []);
 
+  const teamLogos = useMemo(() => buildTeamLogoMap(teams), [teams]);
+
   const visible = useMemo(() => {
     let list = rooms;
+    if (mineOnly) {
+      list = list.filter(
+        (r) => r.hostId === user!.uid || r.participants.includes(user!.uid)
+      );
+    }
     if (teamFilter) {
       list = list.filter(
         (r) => r.team1Name === teamFilter || r.team2Name === teamFilter
@@ -47,7 +64,7 @@ export default function RoomsPage() {
       );
     }
     return list;
-  }, [rooms, search, filter, teamFilter]);
+  }, [rooms, search, filter, teamFilter, mineOnly, user]);
 
   const enterRoom = async (room: Room) => {
     if (
@@ -80,12 +97,18 @@ export default function RoomsPage() {
       <div className="rooms-head">
         <div>
           <h1 className="page-title">
-            {teamFilter ? `Rooms · ${teamFilter}` : "Rooms"}
+            {mineOnly
+              ? "My Rooms"
+              : teamFilter
+                ? `Rooms · ${teamFilter}`
+                : "Browse Rooms"}
           </h1>
           <p className="page-subtitle">
-            {teamFilter
-              ? `Watch parties featuring ${teamFilter}.`
-              : "Find a watch party or start your own."}
+            {mineOnly
+              ? "Rooms you host or have joined."
+              : teamFilter
+                ? `Watch parties featuring ${teamFilter}.`
+                : "Find a watch party or start your own."}
           </p>
         </div>
         <button className="btn btn--primary" onClick={() => navigate("/rooms/new")}>
@@ -137,6 +160,7 @@ export default function RoomsPage() {
               isHost={room.hostId === user!.uid}
               onJoin={enterRoom}
               onDelete={handleDelete}
+              teamLogos={teamLogos}
             />
           ))}
         </div>
