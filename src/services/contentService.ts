@@ -14,18 +14,30 @@ export async function getVideo(contentId: string): Promise<VideoContent | null> 
   }
 }
 
-/** Extract a YouTube embed URL from a video's videoUrls (map or string). */
-export function getYouTubeEmbedUrl(video: VideoContent | null): string | null {
+function youtubeRaw(video: VideoContent | null): string | null {
   if (!video) return null;
   const raw =
     typeof video.videoUrls === "string"
       ? video.videoUrls
       : (video.videoUrls?.youtube ?? Object.values(video.videoUrls ?? {})[0]);
+  return raw || null;
+}
+
+/** 11-character YouTube id, when the library item points at YouTube. */
+export function getYouTubeId(video: VideoContent | null): string | null {
+  const raw = youtubeRaw(video);
   if (!raw) return null;
   const match = raw.match(
     /(?:youtube\.com\/(?:watch\?v=|embed\/|live\/)|youtu\.be\/)([\w-]{11})/
   );
-  const id = match?.[1];
+  return match?.[1] ?? null;
+}
+
+/** Extract a YouTube embed URL from a video's videoUrls (map or string). */
+export function getYouTubeEmbedUrl(video: VideoContent | null): string | null {
+  const raw = youtubeRaw(video);
+  if (!raw) return null;
+  const id = getYouTubeId(video);
   if (id) return `https://www.youtube.com/embed/${id}?autoplay=0&rel=0`;
   return raw;
 }
