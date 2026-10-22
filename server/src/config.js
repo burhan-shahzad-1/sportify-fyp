@@ -28,3 +28,29 @@ export const config = {
     memCost: Number(process.env.FIREBASE_SCRYPT_MEM_COST) || 14,
   },
 };
+
+export function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  const allowed = String(config.clientOrigin)
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (allowed.includes("*") || allowed.includes(origin)) return true;
+
+  let hostname = "";
+  try {
+    hostname = new URL(origin).hostname;
+  } catch {
+    return false;
+  }
+
+  return allowed.some((entry) => {
+    if (!entry.startsWith(".")) return false;
+    const suffix = entry.slice(1);
+    return (
+      hostname === suffix ||
+      hostname.endsWith(`.${suffix}`) ||
+      hostname.endsWith(`-${suffix}`)
+    );
+  });
+}

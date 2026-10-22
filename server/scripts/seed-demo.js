@@ -9,7 +9,7 @@
  */
 import mongoose from "mongoose";
 import { v4 as uuidv4 } from "uuid";
-import { config } from "../src/config.js";
+import { connectDb } from "../src/db.js";
 import { hashPassword } from "../src/utils/passwords.js";
 import { User } from "../src/models/User.js";
 import { Room } from "../src/models/Room.js";
@@ -206,7 +206,7 @@ function daysAgo(n) {
 
 async function main() {
   console.log("Connecting to MongoDB…");
-  await mongoose.connect(config.mongoUri);
+  await connectDb();
 
   console.log("Clearing previous demo collections…");
   await Promise.all([

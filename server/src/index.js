@@ -4,7 +4,7 @@ import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import { Server } from "socket.io";
-import { config } from "./config.js";
+import { config, isAllowedOrigin } from "./config.js";
 import { connectDb } from "./db.js";
 import { setupSocket } from "./socket.js";
 import authRoutes from "./routes/auth.js";
@@ -20,11 +20,15 @@ async function main() {
 
   const app = express();
   const server = http.createServer(app);
+  const corsOrigin = (origin, callback) => {
+    if (isAllowedOrigin(origin)) callback(null, true);
+    else callback(new Error("Origin not allowed"));
+  };
   const io = new Server(server, {
-    cors: { origin: config.clientOrigin, credentials: true },
+    cors: { origin: corsOrigin, credentials: true },
   });
 
-  app.use(cors({ origin: config.clientOrigin, credentials: true }));
+  app.use(cors({ origin: corsOrigin, credentials: true }));
   app.use(express.json({ limit: "2mb" }));
   app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
@@ -48,8 +52,8 @@ async function main() {
 
   setupSocket(io);
 
-  server.listen(config.port, () => {
-    console.log(`Sportify API listening on http://localhost:${config.port}`);
+  server.listen(config.port, "0.0.0.0", () => {
+    console.log(`Sportify API listening on http://0.0.0.0:${config.port}`);
   });
 }
 
