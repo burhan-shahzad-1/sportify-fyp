@@ -35,6 +35,7 @@ export function isAllowedOrigin(origin) {
     .split(",")
     .map((entry) => entry.trim())
     .filter(Boolean);
+  allowed.push("https://sportify-fyp-ten.vercel.app");
   if (allowed.includes("*") || allowed.includes(origin)) return true;
 
   let hostname = "";
