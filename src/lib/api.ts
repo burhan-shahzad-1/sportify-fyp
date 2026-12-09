@@ -4,6 +4,9 @@ function resolveApiUrl() {
   const configured =
     import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:3001";
   if (typeof window === "undefined") return configured;
+  // The same-origin shortcut relies on the Vite dev proxy (phone on the LAN or
+  // a tunnel). Deployed builds have no proxy, so they always use VITE_API_URL.
+  if (!import.meta.env.DEV) return configured;
   try {
     const url = new URL(configured);
     const host = window.location.hostname;
