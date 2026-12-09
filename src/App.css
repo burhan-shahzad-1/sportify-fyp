@@ -2138,3 +2138,8 @@
 .login__side { position: relative; }
 .login__theme { position: absolute; top: 24px; right: 24px; }
 .type-card--active:hover { background: var(--fg-strong); }
+
+/* Google's button lives in a light-scheme iframe; matching its scheme stops
+   browsers painting an opaque white box behind it on the dark page. */
+.login__google-wrap iframe { color-scheme: light; }
+.login__google-wrap > div { border-radius: 4px; overflow: hidden; }

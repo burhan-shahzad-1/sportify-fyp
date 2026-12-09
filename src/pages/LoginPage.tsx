@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "../components/ThemeToggle";
+import { useThemeMode } from "../lib/theme";
 
 function friendlyAuthError(e: unknown): string {
   const msg = (e as Error)?.message ?? "";
@@ -39,6 +40,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+  const themeMode = useThemeMode();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,6 +143,7 @@ export default function LoginPage() {
         {googleClientId ? (
           <div className="login__google-wrap">
             <GoogleLogin
+              key={themeMode}
               onSuccess={async (res) => {
                 setError("");
                 try {
@@ -151,7 +154,7 @@ export default function LoginPage() {
                 }
               }}
               onError={() => setError("Google sign-in was cancelled.")}
-              theme="filled_black"
+              theme={themeMode === "dark" ? "filled_black" : "outline"}
               size="large"
               width={360}
               text="continue_with"

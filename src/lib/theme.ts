@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 // Light / dark mode. index.html sets data-theme before first paint so the
 // page never flashes the wrong colours; this module reads and changes it.
 
@@ -21,4 +23,16 @@ export function setTheme(mode: ThemeMode) {
     /* storage can be blocked; the choice still applies for this visit */
   }
   window.setTimeout(() => root.classList.remove("theme-switching"), 350);
+}
+
+// Re-renders when the mode changes, for widgets (like Google's button) that
+// can't follow the CSS variables on their own.
+export function useThemeMode(): ThemeMode {
+  const [mode, setMode] = useState<ThemeMode>(getTheme);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setMode(getTheme()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  return mode;
 }
