@@ -98,7 +98,6 @@ export default function LivePlayer({ src, title }: LivePlayerProps) {
         <div className="room-video__placeholder room-video__placeholder--overlay">
           <span>📡</span>
           <p>Waiting for host stream…</p>
-          <small>Start streaming in OBS with this room’s server URL and stream key.</small>
         </div>
       )}
     </div>

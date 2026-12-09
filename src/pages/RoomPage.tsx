@@ -9,20 +9,21 @@ import {
   updateRoom,
   rateRoom,
   getUserRating,
-  getRoomIngest,
-  type RoomIngest,
 } from "../services/roomService";
-import { getVideo, getYouTubeEmbedUrl, getVideos } from "../services/contentService";
+import { getVideo, getYouTubeEmbedUrl, getYouTubeId, getVideos } from "../services/contentService";
 import { getUserProfiles } from "../services/userService";
 import type { Message, Room, StreamMode, VideoContent } from "../types";
 import StarRating from "../components/StarRating";
 import Avatar from "../components/Avatar";
 import WebcamStrip from "../components/WebcamStrip";
-import LivePlayer from "../components/LivePlayer";
-import ObsIngestPanel from "../components/ObsIngestPanel";
+import MatchPlayer, { type MatchPlayerStatus } from "../components/MatchPlayer";
+import WatchPlayer from "../components/WatchPlayer";
+import { useMatchStream } from "../hooks/useMatchStream";
 import { useRoomWebcam } from "../hooks/useRoomWebcam";
+import { isAllowedSport } from "../lib/sports";
+import SelectMenu from "../components/SelectMenu";
 
-const EMOJIS = ["🔥", "⚽", "🏀", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
+const EMOJIS = ["🔥", "⚽", "🏏", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
 
 function streamModeOf(room: Room): StreamMode {
   return room.streamMode || (room.contentId ? "youtube" : "none");
@@ -40,6 +41,7 @@ export default function RoomPage() {
   const [draft, setDraft] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [embedUrl, setEmbedUrl] = useState<string | null>(null);
+  const [youtubeId, setYoutubeId] = useState<string | null>(null);
   const [myRating, setMyRating] = useState(0);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -48,18 +50,21 @@ export default function RoomPage() {
   const [editStreamMode, setEditStreamMode] = useState<StreamMode>("none");
   const [editContentId, setEditContentId] = useState("");
   const [videos, setVideos] = useState<VideoContent[]>([]);
-  const [ingest, setIngest] = useState<RoomIngest | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const isHost = room?.hostId === user?.uid;
+  const isAdmin = profile?.role === "admin";
   const displayName = profile?.displayName || user?.displayName || "Player";
   const mode = room ? streamModeOf(room) : "none";
-  const webcam = useRoomWebcam(
-    roomId,
-    user?.uid ?? "",
-    displayName,
-    Boolean(roomId && room && !roomGone && user)
-  );
+  const inRoom = Boolean(roomId && room && !roomGone && user);
+  const webcam = useRoomWebcam(roomId, user?.uid ?? "", displayName, inRoom);
+  const match = useMatchStream(roomId, user?.uid ?? "", Boolean(isHost), inRoom);
+
+  useEffect(() => {
+    if (isHost && match.publishing && webcam.cameraOn) {
+      void webcam.stopCamera();
+    }
+  }, [isHost, match.publishing, webcam.cameraOn, webcam.stopCamera]);
 
   useEffect(() => {
     if (!roomId) return;
@@ -78,35 +83,21 @@ export default function RoomPage() {
     };
   }, [roomId, user]);
 
-  useEffect(() => {
-    if (!isHost || !roomId || mode !== "live") {
-      setIngest(null);
-      return;
-    }
-    let cancelled = false;
-    getRoomIngest(roomId)
-      .then((data) => {
-        if (!cancelled) setIngest(data);
-      })
-      .catch(() => {
-        if (!cancelled) setIngest(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isHost, roomId, mode, room?.livePlaybackUrl]);
-
-  // Load video embed when contentId changes
   const contentId = room?.contentId;
   useEffect(() => {
     let cancelled = false;
     (async () => {
       let url: string | null = null;
+      let id: string | null = null;
       if (contentId) {
         const video = await getVideo(contentId).catch(() => null);
         url = getYouTubeEmbedUrl(video);
+        id = getYouTubeId(video);
       }
-      if (!cancelled) setEmbedUrl(url);
+      if (!cancelled) {
+        setEmbedUrl(url);
+        setYoutubeId(id);
+      }
     })();
     return () => {
       cancelled = true;
@@ -185,10 +176,45 @@ export default function RoomPage() {
     setEditing(false);
   };
 
+  const matchVideos = useMemo(
+    () => videos.filter((video) => isAllowedSport(video.category)),
+    [videos]
+  );
+
   const senderName = (m: Message) =>
     m.senderName || names[m.senderId] || "Player";
 
   const groupedMessages = useMemo(() => messages, [messages]);
+
+  const showMatch = Boolean(
+    room &&
+      (mode === "live" ||
+        match.publishing ||
+        match.hostLive ||
+        match.localStream ||
+        match.remoteStream ||
+        match.frameUrl)
+  );
+
+  const matchStatus: MatchPlayerStatus = isHost
+    ? match.localStream
+      ? "preview"
+      : "offline"
+    : match.remoteStream || match.frameUrl
+      ? "live"
+      : match.hostLive
+        ? "connecting"
+        : "offline";
+
+  const matchDetail = match.error
+    ? match.error
+    : matchStatus === "connecting"
+      ? "The host is live. The picture is coming through this link."
+      : matchStatus === "offline"
+        ? isHost
+          ? "Pick a camera or share a window. People in this room see it here."
+          : "The host is not sending a match stream."
+        : null;
 
   if (roomGone) {
     return (
@@ -232,6 +258,54 @@ export default function RoomPage() {
           )}
         </div>
         <div className="room-header__actions">
+          {isHost && !isAdmin &&
+            (match.publishing ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  disabled={match.busy}
+                  onClick={() => void match.flipCamera()}
+                >
+                  {match.busy ? "Switching…" : "Flip camera"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--danger btn--sm"
+                  onClick={() => void match.stop()}
+                >
+                  Stop
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  disabled={match.busy}
+                  onClick={() => void match.start("camera", "environment")}
+                >
+                  {match.busy ? "Starting…" : "Back camera"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  disabled={match.busy}
+                  onClick={() => void match.start("camera", "user")}
+                >
+                  Front camera
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  disabled={match.busy}
+                  onClick={() => void match.start("screen")}
+                >
+                  Share screen
+                </button>
+              </>
+            ))}
+          {!(isHost && match.publishing) && (
           <button
             className={`btn btn--sm ${webcam.cameraOn ? "btn--live" : "btn--ghost"}`}
             onClick={() =>
@@ -254,6 +328,7 @@ export default function RoomPage() {
                   ? "Camera full"
                   : "Start camera"}
           </button>
+          )}
           {room.roomType === "private" && isHost && room.roomCode && (
             <button className="btn btn--ghost btn--sm" onClick={copyCode}>
               {copied ? "✓ Copied!" : `Code: ${room.roomCode}`}
@@ -283,11 +358,55 @@ export default function RoomPage() {
       </div>
 
       <div className="room-layout">
-        {/* Video + rating */}
         <div className="room-video-col">
           <div className="room-video card">
-            {mode === "live" && room.livePlaybackUrl ? (
-              <LivePlayer src={room.livePlaybackUrl} title={room.name} />
+            {showMatch ? (
+              <MatchPlayer
+                title={room.name}
+                stream={isHost ? match.localStream : match.frameUrl ? null : match.remoteStream}
+                frameUrl={isHost ? null : match.frameUrl}
+                needsSoundTap={!isHost && match.needsSoundTap}
+                onEnableSound={() => void match.enableSound()}
+                status={matchStatus}
+                detail={matchDetail}
+                actions={
+                  isHost && !isAdmin && matchStatus === "offline" ? (
+                    <div className="match-player__actions">
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        disabled={match.busy}
+                        onClick={() => void match.start("camera", "environment")}
+                      >
+                        {match.busy ? "Starting…" : "Back camera"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        disabled={match.busy}
+                        onClick={() => void match.start("camera", "user")}
+                      >
+                        Front camera
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        disabled={match.busy}
+                        onClick={() => void match.start("screen")}
+                      >
+                        Share screen
+                      </button>
+                    </div>
+                  ) : null
+                }
+              />
+            ) : youtubeId && roomId && user ? (
+              <WatchPlayer
+                roomId={roomId}
+                videoId={youtubeId}
+                isHost={Boolean(isHost)}
+                uid={user.uid}
+              />
             ) : embedUrl ? (
               <iframe
                 src={embedUrl}
@@ -303,31 +422,6 @@ export default function RoomPage() {
               </div>
             )}
           </div>
-
-          {isHost && ingest && <ObsIngestPanel ingest={ingest} />}
-
-          {webcam.error && <p className="error-text">{webcam.error}</p>}
-
-          <WebcamStrip
-            localName={displayName}
-            localStream={webcam.localStream}
-            cameraOn={webcam.cameraOn}
-            remotes={webcam.remotes}
-          />
-
-          {room.roomType === "public" && (
-            <div className="card room-rating">
-              <div>
-                <h4>Rate this room</h4>
-                <small>
-                  {room.totalRatings > 0
-                    ? `${room.averageRating.toFixed(1)} average · ${room.totalRatings} rating${room.totalRatings > 1 ? "s" : ""}`
-                    : "Be the first to rate"}
-                </small>
-              </div>
-              <StarRating value={myRating} onChange={handleRate} size={26} />
-            </div>
-          )}
         </div>
 
         {/* Live chat */}
@@ -403,6 +497,32 @@ export default function RoomPage() {
         </div>
       </div>
 
+      {((match.error && !showMatch) || webcam.error || webcam.cameraOn || webcam.remotes.length > 0 || room.roomType === "public") && (
+        <div className="room-extras">
+          {match.error && !showMatch && <p className="error-text">{match.error}</p>}
+          {webcam.error && <p className="error-text">{webcam.error}</p>}
+          <WebcamStrip
+            localName={displayName}
+            localStream={webcam.localStream}
+            cameraOn={webcam.cameraOn}
+            remotes={webcam.remotes}
+          />
+          {room.roomType === "public" && (
+            <div className="card room-rating">
+              <div>
+                <h4>Rate this room</h4>
+                <small>
+                  {room.totalRatings > 0
+                    ? `${room.averageRating.toFixed(1)} average · ${room.totalRatings} rating${room.totalRatings > 1 ? "s" : ""}`
+                    : "Be the first to rate"}
+                </small>
+              </div>
+              <StarRating value={myRating} onChange={handleRate} size={26} />
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Edit modal */}
       {editing && (
         <div className="modal-overlay" onClick={() => setEditing(false)}>
@@ -427,31 +547,33 @@ export default function RoomPage() {
               </div>
               <div>
                 <label className="label">Match feed</label>
-                <select
-                  className="select"
+                <SelectMenu
+                  ariaLabel="Match feed"
                   value={editStreamMode}
-                  onChange={(e) => setEditStreamMode(e.target.value as StreamMode)}
-                >
-                  <option value="none">Chat only</option>
-                  <option value="youtube">YouTube / library</option>
-                  <option value="live">Go live (OBS)</option>
-                </select>
+                  onChange={(next) => setEditStreamMode(next as StreamMode)}
+                  options={[
+                    { value: "none", label: "Chat only" },
+                    { value: "youtube", label: "YouTube / library" },
+                    { value: "live", label: "Go live" },
+                  ]}
+                />
               </div>
               {editStreamMode === "youtube" && (
                 <div>
                   <label className="label">Video</label>
-                  <select
-                    className="select"
+                  <SelectMenu
+                    ariaLabel="Video"
+                    placeholder="Select a video"
                     value={editContentId}
-                    onChange={(e) => setEditContentId(e.target.value)}
-                  >
-                    <option value="">Select a video</option>
-                    {videos.map((v) => (
-                      <option key={v.contentId} value={v.contentId}>
-                        {v.title || v.contentId}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setEditContentId}
+                    options={[
+                      { value: "", label: "Select a video" },
+                      ...matchVideos.map((video) => ({
+                        value: video.contentId,
+                        label: video.title || video.contentId,
+                      })),
+                    ]}
+                  />
                 </div>
               )}
             </div>

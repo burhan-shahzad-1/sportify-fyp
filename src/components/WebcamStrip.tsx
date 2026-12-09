@@ -15,6 +15,7 @@ function WebcamTile({ name, stream, isLocal }: TileProps) {
     const el = videoRef.current;
     if (!el) return;
     el.srcObject = stream;
+    if (stream) void el.play().catch(() => {});
     return () => {
       el.srcObject = null;
     };

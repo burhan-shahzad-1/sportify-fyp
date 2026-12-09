@@ -1,15 +1,53 @@
 const TOKEN_KEY = "sportify_token";
 
-export const API_URL =
-  import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:3001";
+function resolveApiUrl() {
+  const configured =
+    import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:3001";
+  if (typeof window === "undefined") return configured;
+  try {
+    const url = new URL(configured);
+    const host = window.location.hostname;
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return window.location.origin;
+    }
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return configured;
+  }
+}
+
+export const API_URL = resolveApiUrl();
+
+function readTabToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  const own = readTabToken();
+  if (own) return own;
+  try {
+    const shared = localStorage.getItem(TOKEN_KEY);
+    if (!shared) return null;
+    sessionStorage.setItem(TOKEN_KEY, shared);
+    localStorage.removeItem(TOKEN_KEY);
+    return shared;
+  } catch {
+    return null;
+  }
 }
 
 export function setToken(token: string | null) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* private mode can block storage */
+  }
 }
 
 export function isApiConfigured(): boolean {

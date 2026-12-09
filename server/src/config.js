@@ -5,12 +5,27 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, "..", ".env") });
 
+function clientOrigins(primary) {
+  const origins = new Set([primary]);
+  try {
+    const url = new URL(primary);
+    if (url.hostname === "localhost") url.hostname = "127.0.0.1";
+    else if (url.hostname === "127.0.0.1") url.hostname = "localhost";
+    origins.add(url.origin);
+  } catch {
+    origins.add("http://localhost:5173");
+    origins.add("http://127.0.0.1:5173");
+  }
+  return [...origins];
+}
+
 export const config = {
   port: Number(process.env.PORT) || 3001,
   mongoUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/sportify",
   jwtSecret: process.env.JWT_SECRET || "dev-secret-change-me",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  clientOrigins: clientOrigins(process.env.CLIENT_ORIGIN || "http://localhost:5173"),
   googleClientId: process.env.GOOGLE_CLIENT_ID || "",
   mediaRtmpUrl: (process.env.MEDIA_RTMP_URL || "rtmp://localhost:1935/live").replace(
     /\/$/,
@@ -29,8 +44,25 @@ export const config = {
   },
 };
 
+function isLocalOrTunnelOrigin(origin) {
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const host = url.hostname;
+    if (host === "localhost" || host === "127.0.0.1") return true;
+    if (host.endsWith(".trycloudflare.com")) return true;
+    if (/^10\.\d+\.\d+\.\d+$/.test(host)) return true;
+    if (/^192\.168\.\d+\.\d+$/.test(host)) return true;
+    if (/^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host)) return true;
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 export function isAllowedOrigin(origin) {
   if (!origin) return true;
+  if (isLocalOrTunnelOrigin(origin)) return true;
   const allowed = String(config.clientOrigin)
     .split(",")
     .map((entry) => entry.trim())

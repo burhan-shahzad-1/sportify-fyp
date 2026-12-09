@@ -71,6 +71,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </NavLink>
 
         <nav className="shell__nav">
+          {profile?.role === "admin" && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => linkClass(isActive)}
+              onClick={() => setMobileNav(false)}
+            >
+              <span className="shell__icon">▣</span>
+              Admin
+            </NavLink>
+          )}
           <NavLink
             to="/"
             end
@@ -124,14 +134,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <NavLink
             to="/profile"
             className={({ isActive }) => linkClass(isActive)}
-            onClick={() => setMobileNav(false)}
-          >
-            <span className="shell__icon">★</span>
-            Favorites
-          </NavLink>
-          <NavLink
-            to="/profile"
-            className={() => linkClass(false)}
             onClick={() => setMobileNav(false)}
           >
             <span className="shell__icon">⚙</span>
@@ -245,6 +247,43 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
         <div className="shell__content">{children}</div>
       </div>
+
+      <nav className="shell__tabbar" aria-label="Primary">
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `shell__tab${isActive ? " shell__tab--active" : ""}`}
+        >
+          <span>⌂</span>
+          Lobby
+        </NavLink>
+        <NavLink
+          to="/rooms"
+          className={() =>
+            `shell__tab${location.pathname.startsWith("/rooms") ? " shell__tab--active" : ""}`
+          }
+        >
+          <span>▦</span>
+          Rooms
+        </NavLink>
+        <NavLink
+          to="/friends"
+          className={() =>
+            `shell__tab${location.pathname === "/friends" ? " shell__tab--active" : ""}`
+          }
+        >
+          <span>☺</span>
+          Friends
+          {incoming.length > 0 && <i className="shell__tab-badge">{incoming.length}</i>}
+        </NavLink>
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `shell__tab${isActive ? " shell__tab--active" : ""}`}
+        >
+          <span>★</span>
+          Profile
+        </NavLink>
+      </nav>
     </div>
   );
 }

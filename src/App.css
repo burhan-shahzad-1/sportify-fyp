@@ -11,6 +11,51 @@
 
 .page--narrow { max-width: 860px; }
 
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.admin-embed { overflow: hidden; }
+
+.admin-embed__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.admin-embed__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.admin-embed__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+}
+
+.admin-embed__body h3 { font-size: 16px; }
+.admin-embed__body p { color: var(--text-2); font-size: 13px; line-height: 1.5; }
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  max-width: 560px;
+}
+
+.admin-form h2 { font-size: 18px; }
+.admin-form p { color: var(--text-2); font-size: 13px; line-height: 1.5; margin-bottom: 6px; }
+
 /* ---------- App shell ---------- */
 
 .shell {
@@ -347,9 +392,82 @@
   padding: 8px 12px 12px;
 }
 
+.shell__main { min-width: 0; }
+
 .shell__content {
   padding: 20px 24px 40px;
   min-width: 0;
+}
+
+.shell:has(.room-page) {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shell:has(.room-page) .shell__main {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shell:has(.room-page) .shell__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 16px;
+}
+
+.shell__tabbar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  align-items: stretch;
+  justify-content: space-around;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(10, 8, 22, 0.94);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+}
+
+.shell__tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 700;
+  background: transparent;
+}
+
+.shell__tab span { font-size: 16px; line-height: 1; }
+
+.shell__tab--active { color: var(--purple-400); }
+
+.shell__tab-badge {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 22px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--coral);
+  color: #fff;
+  font-style: normal;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
 }
 
 .shell__scrim {
@@ -377,6 +495,10 @@
     z-index: 35;
   }
   .shell__profile-btn span { display: none; }
+  .shell__content {
+    padding: 16px 14px calc(84px + env(safe-area-inset-bottom));
+  }
+  .shell__tabbar { display: flex; }
 }
 
 /* ---------- Login ---------- */
@@ -689,6 +811,20 @@
 @media (max-width: 720px) {
   .lobby-stats { grid-template-columns: 1fr; }
   .lobby-hero { padding: 28px 22px; }
+  .shell__top { padding: 12px; gap: 8px; }
+  .shell__search { max-width: none; padding: 0 12px; }
+  .room-header__title-row h1 { font-size: 20px; }
+  .room-header__actions { width: 100%; }
+  .room-header__match { max-width: 100%; flex-wrap: wrap; }
+  .room-chat { height: min(420px, 58vh); }
+  .room-rating { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .create-form { padding: 18px; }
+  .login__panel { padding: 24px 18px; }
+  .modal { max-height: min(85vh, 720px); overflow: auto; }
+  .friend-row { flex-wrap: wrap; }
+  .find-bar { flex-direction: column; }
+  .find-bar .input { max-width: none; }
+  .room-card__match { font-size: 13px; }
 }
 
 /* ---------- Rooms ---------- */
@@ -977,7 +1113,14 @@
 
 /* ---------- Room page ---------- */
 
-.room-page { padding-bottom: 40px; }
+.room-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  overflow: hidden;
+}
 
 .room-header {
   display: flex;
@@ -985,6 +1128,7 @@
   justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
+  flex-shrink: 0;
   margin-bottom: 22px;
 }
 
@@ -1025,27 +1169,76 @@
   display: grid;
   grid-template-columns: 1fr 360px;
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 
 @media (max-width: 1000px) {
+  .shell:has(.room-page),
+  .shell:has(.room-page) .shell__main {
+    height: auto;
+    overflow: visible;
+  }
+  .shell:has(.room-page) .shell__content {
+    display: block;
+    overflow: visible;
+    padding-bottom: 40px;
+  }
+  .room-page { overflow: visible; height: auto; }
   .room-layout { grid-template-columns: 1fr; }
 }
 
-.room-video-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.room-video-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
 
 .room-video {
-  aspect-ratio: 16 / 9;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   position: relative;
 }
 
-.room-video iframe {
+.room-video iframe,
+.watch-player iframe {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border: none;
+}
+
+.watch-player {
+  position: absolute;
+  inset: 0;
+}
+
+.watch-sync {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(6, 4, 15, 0.78);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.watch-sync__join {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
 }
 
 .room-video__live,
@@ -1058,6 +1251,14 @@
 }
 
 .room-video__el { object-fit: contain; }
+
+.match-player__sound {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 3;
+  transform: translateX(-50%);
+}
 
 .room-video__placeholder {
   position: absolute;
@@ -1133,6 +1334,30 @@
   background: rgba(52, 211, 153, 0.22);
 }
 
+.match-player__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+
+.match-player__tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
 /* ---------- Webcam strip ---------- */
 
 .webcam-strip {
@@ -1203,15 +1428,32 @@
 
 /* Chat */
 
+.room-extras {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  max-height: 28vh;
+  overflow: auto;
+}
+
 .room-chat {
   display: flex;
   flex-direction: column;
-  height: 620px;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
 @media (max-width: 1000px) {
-  .room-chat { height: 480px; }
+  .room-video {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    flex: none;
+  }
+  .room-chat { height: min(520px, 70vh); }
+  .room-extras { max-height: none; overflow: visible; }
 }
 
 .room-chat__head {

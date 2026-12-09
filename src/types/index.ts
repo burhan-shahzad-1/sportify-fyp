@@ -61,6 +61,33 @@ export interface WebcamSignal {
   candidate?: RTCIceCandidateInit | null;
 }
 
+/** SDP and ICE only. The match video itself never rides on this event. */
+export interface MatchSignal {
+  id: string;
+  roomId?: string;
+  from: string;
+  to: string;
+  type: WebcamSignalKind;
+  sdp?: string;
+  candidate?: RTCIceCandidateInit | null;
+}
+
+export interface MatchStatus {
+  roomId: string;
+  live: boolean;
+  hostUid: string | null;
+}
+
+/** Shared watch position for a YouTube room. Late joiners seek to `seconds`. */
+export interface PlaybackState {
+  roomId: string;
+  videoId: string | null;
+  seconds: number;
+  playing: boolean;
+  updatedAt: number;
+  by: string | null;
+}
+
 export type MessageType = "chat" | "system";
 
 export interface Message {

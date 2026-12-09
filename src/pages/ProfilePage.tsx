@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { updateUserProfile } from "../services/userService";
 import { getTeams } from "../services/contentService";
+import { isAllowedSport } from "../lib/sports";
 import type { Team, UserProfile } from "../types";
 import Avatar from "../components/Avatar";
 
@@ -49,6 +50,7 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
   const teamsBySport = useMemo(() => {
     const map = new Map<string, Team[]>();
     for (const t of teams) {
+      if (!isAllowedSport(t.sport)) continue;
       const key = t.sport || "Other";
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(t);

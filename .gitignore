@@ -33,3 +33,5 @@ server/firebase-auth-export.json
 tools/
 auto.crt
 auto.key
+.vercel
+.env*

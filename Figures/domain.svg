@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860">
+  <rect width="1280" height="860" fill="#ffffff"/>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #111; }
+    .title { font-size: 26px; font-weight: 700; }
+    .cls { font-size: 16px; font-weight: 700; }
+    .f { font-size: 14px; }
+    .lbl { font-size: 13px; }
+    .box { fill: #fff; stroke: #111; stroke-width: 1.6; }
+    .line { stroke: #111; stroke-width: 1.5; fill: none; }
+  </style>
+
+  <text class="title" x="640" y="40" text-anchor="middle">Domain Class Diagram</text>
+
+  <!-- User -->
+  <rect class="box" x="40" y="90" width="200" height="230"/>
+  <line class="line" x1="40" y1="126" x2="240" y2="126"/>
+  <text class="cls" x="140" y="116" text-anchor="middle">User</text>
+  <text class="f" x="56" y="152">id</text>
+  <text class="f" x="56" y="174">name</text>
+  <text class="f" x="56" y="196">email</text>
+  <text class="f" x="56" y="218">password</text>
+  <text class="f" x="56" y="240">role</text>
+  <text class="f" x="56" y="262">bio</text>
+  <text class="f" x="56" y="284">favoriteTeams</text>
+
+  <!-- Room -->
+  <rect class="box" x="400" y="70" width="220" height="340"/>
+  <line class="line" x1="400" y1="106" x2="620" y2="106"/>
+  <text class="cls" x="510" y="96" text-anchor="middle">Room</text>
+  <text class="f" x="416" y="132">id</text>
+  <text class="f" x="416" y="154">hostId</text>
+  <text class="f" x="416" y="176">status</text>
+  <text class="f" x="416" y="198">type</text>
+  <text class="f" x="416" y="220">accessCode</text>
+  <text class="f" x="416" y="242">sourceType</text>
+  <text class="f" x="416" y="264">linkUrl</text>
+  <text class="f" x="416" y="286">playbackUrl</text>
+  <text class="f" x="416" y="308">team1</text>
+  <text class="f" x="416" y="330">team2</text>
+  <text class="f" x="416" y="352">decidedBy</text>
+  <text class="f" x="416" y="374">decisionReason</text>
+
+  <!-- RoomParticipant -->
+  <rect class="box" x="760" y="90" width="200" height="170"/>
+  <line class="line" x1="760" y1="126" x2="960" y2="126"/>
+  <text class="cls" x="860" y="116" text-anchor="middle">RoomParticipant</text>
+  <text class="f" x="776" y="152">roomId</text>
+  <text class="f" x="776" y="174">userId</text>
+  <text class="f" x="776" y="196">teamSide</text>
+  <text class="f" x="776" y="218">cameraOn</text>
+
+  <!-- Team -->
+  <rect class="box" x="1040" y="90" width="180" height="110"/>
+  <line class="line" x1="1040" y1="126" x2="1220" y2="126"/>
+  <text class="cls" x="1130" y="116" text-anchor="middle">Team</text>
+  <text class="f" x="1056" y="152">id</text>
+  <text class="f" x="1056" y="174">name</text>
+
+  <!-- Admin -->
+  <rect class="box" x="1040" y="230" width="180" height="130"/>
+  <line class="line" x1="1040" y1="266" x2="1220" y2="266"/>
+  <text class="cls" x="1130" y="256" text-anchor="middle">Admin</text>
+  <text class="f" x="1056" y="292">id</text>
+  <text class="f" x="1056" y="314">userId</text>
+  <text class="f" x="1056" y="336">email</text>
+
+  <!-- Video -->
+  <rect class="box" x="760" y="340" width="200" height="150"/>
+  <line class="line" x1="760" y1="376" x2="960" y2="376"/>
+  <text class="cls" x="860" y="366" text-anchor="middle">Video</text>
+  <text class="f" x="776" y="402">id</text>
+  <text class="f" x="776" y="424">title</text>
+  <text class="f" x="776" y="446">url</text>
+  <text class="f" x="776" y="468">category</text>
+
+  <!-- FriendRequest -->
+  <rect class="box" x="40" y="520" width="200" height="130"/>
+  <line class="line" x1="40" y1="556" x2="240" y2="556"/>
+  <text class="cls" x="140" y="546" text-anchor="middle">FriendRequest</text>
+  <text class="f" x="56" y="582">senderId</text>
+  <text class="f" x="56" y="604">receiverId</text>
+  <text class="f" x="56" y="626">status</text>
+
+  <!-- Message -->
+  <rect class="box" x="400" y="500" width="200" height="150"/>
+  <line class="line" x1="400" y1="536" x2="600" y2="536"/>
+  <text class="cls" x="500" y="526" text-anchor="middle">Message</text>
+  <text class="f" x="416" y="562">roomId</text>
+  <text class="f" x="416" y="584">senderId</text>
+  <text class="f" x="416" y="606">content</text>
+  <text class="f" x="416" y="628">sentAt</text>
+
+  <!-- Rating -->
+  <rect class="box" x="400" y="700" width="200" height="130"/>
+  <line class="line" x1="400" y1="736" x2="600" y2="736"/>
+  <text class="cls" x="500" y="726" text-anchor="middle">Rating</text>
+  <text class="f" x="416" y="762">roomId</text>
+  <text class="f" x="416" y="784">userId</text>
+  <text class="f" x="416" y="806">score</text>
+
+  <!-- Report -->
+  <rect class="box" x="760" y="560" width="200" height="150"/>
+  <line class="line" x1="760" y1="596" x2="960" y2="596"/>
+  <text class="cls" x="860" y="586" text-anchor="middle">Report</text>
+  <text class="f" x="776" y="622">reporterId</text>
+  <text class="f" x="776" y="644">roomId</text>
+  <text class="f" x="776" y="666">reason</text>
+  <text class="f" x="776" y="688">status</text>
+
+  <!-- Notification -->
+  <rect class="box" x="1000" y="560" width="220" height="150"/>
+  <line class="line" x1="1000" y1="596" x2="1220" y2="596"/>
+  <text class="cls" x="1110" y="586" text-anchor="middle">Notification</text>
+  <text class="f" x="1016" y="622">userId</text>
+  <text class="f" x="1016" y="644">type</text>
+  <text class="f" x="1016" y="666">message</text>
+  <text class="f" x="1016" y="688">isRead</text>
+
+  <!-- User creates Room -->
+  <line class="line" x1="240" y1="180" x2="400" y2="160"/>
+  <polygon points="400,160 384,154 388,168" fill="#111"/>
+  <text class="lbl" x="300" y="158">creates</text>
+
+  <!-- User sends FriendRequest -->
+  <line class="line" x1="140" y1="320" x2="140" y2="520"/>
+  <polygon points="140,520 134,506 146,506" fill="#111"/>
+  <text class="lbl" x="152" y="430">sends</text>
+
+  <!-- Room has RoomParticipant -->
+  <line class="line" x1="620" y1="160" x2="760" y2="160"/>
+  <polygon points="760,160 746,154 746,166" fill="#111"/>
+  <text class="lbl" x="690" y="152" text-anchor="middle">has</text>
+
+  <!-- RoomParticipant side Team -->
+  <line class="line" x1="960" y1="150" x2="1040" y2="140"/>
+  <polygon points="1040,140 1024,136 1028,150" fill="#111"/>
+  <text class="lbl" x="1000" y="128" text-anchor="middle">side</text>
+
+  <!-- Room teams Team, along the top -->
+  <line class="line" x1="510" y1="70" x2="510" y2="56"/>
+  <line class="line" x1="510" y1="56" x2="1130" y2="56"/>
+  <line class="line" x1="1130" y1="56" x2="1130" y2="90"/>
+  <polygon points="1130,90 1124,76 1136,76" fill="#111"/>
+  <text class="lbl" x="820" y="48" text-anchor="middle">teams</text>
+
+  <!-- Room contains Message -->
+  <line class="line" x1="510" y1="410" x2="510" y2="500"/>
+  <polygon points="510,500 504,486 516,486" fill="#111"/>
+  <text class="lbl" x="522" y="460">contains</text>
+
+  <!-- Room uses Video -->
+  <line class="line" x1="620" y1="300" x2="760" y2="380"/>
+  <polygon points="760,380 742,372 748,360" fill="#111"/>
+  <text class="lbl" x="660" y="330">uses</text>
+
+  <!-- Message above Rating, Room has Rating via a side hop to avoid stacking on contains -->
+  <line class="line" x1="620" y1="390" x2="660" y2="390"/>
+  <line class="line" x1="660" y1="390" x2="660" y2="765"/>
+  <line class="line" x1="660" y1="765" x2="600" y2="765"/>
+  <polygon points="600,765 612,759 612,771" fill="#111"/>
+  <text class="lbl" x="668" y="600">rated by</text>
+
+  <!-- Admin approves Room, through the gap under RoomParticipant -->
+  <line class="line" x1="1040" y1="280" x2="620" y2="280"/>
+  <polygon points="620,280 634,274 634,286" fill="#111"/>
+  <text class="lbl" x="830" y="272" text-anchor="middle">approves</text>
+
+  <!-- Room reported, kept clear of Video and the rating line -->
+  <line class="line" x1="620" y1="410" x2="700" y2="410"/>
+  <line class="line" x1="700" y1="410" x2="700" y2="548"/>
+  <line class="line" x1="700" y1="548" x2="860" y2="548"/>
+  <line class="line" x1="860" y1="548" x2="860" y2="560"/>
+  <polygon points="860,560 854,546 866,546" fill="#111"/>
+  <text class="lbl" x="780" y="528" text-anchor="middle">reported</text>
+
+  <!-- Admin notifies -->
+  <line class="line" x1="1130" y1="360" x2="1130" y2="560"/>
+  <polygon points="1130,560 1124,546 1136,546" fill="#111"/>
+  <text class="lbl" x="1142" y="470">notifies</text>
+</svg>

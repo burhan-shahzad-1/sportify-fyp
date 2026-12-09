@@ -4,12 +4,39 @@ import { isApiConfigured } from "./lib/api";
 import AppShell from "./components/AppShell";
 import LoginPage from "./pages/LoginPage";
 import LobbyPage from "./pages/LobbyPage";
+import AdminPage from "./pages/AdminPage";
 import RoomsPage from "./pages/RoomsPage";
 import CreateRoomPage from "./pages/CreateRoomPage";
 import RoomPage from "./pages/RoomPage";
 import FriendsPage from "./pages/FriendsPage";
 import ProfilePage from "./pages/ProfilePage";
 import type { ReactNode } from "react";
+
+function HomeGate() {
+  const { profile, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="center-fill">
+        <div className="spinner" />
+      </div>
+    );
+  }
+  if (profile?.role === "admin") return <Navigate to="/admin" replace />;
+  return <LobbyPage />;
+}
+
+function AdminGate() {
+  const { profile, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="center-fill">
+        <div className="spinner" />
+      </div>
+    );
+  }
+  if (profile?.role !== "admin") return <Navigate to="/" replace />;
+  return <AdminPage />;
+}
 
 function Protected({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -59,7 +86,8 @@ export default function App() {
           )
         }
       />
-      <Route path="/" element={<Protected><LobbyPage /></Protected>} />
+      <Route path="/" element={<Protected><HomeGate /></Protected>} />
+      <Route path="/admin" element={<Protected><AdminGate /></Protected>} />
       <Route path="/rooms" element={<Protected><RoomsPage /></Protected>} />
       <Route path="/rooms/new" element={<Protected><CreateRoomPage /></Protected>} />
       <Route path="/rooms/:roomId" element={<Protected><RoomPage /></Protected>} />
