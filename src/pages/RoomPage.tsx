@@ -22,6 +22,7 @@ import { useMatchStream } from "../hooks/useMatchStream";
 import { useRoomWebcam } from "../hooks/useRoomWebcam";
 import { isAllowedSport } from "../lib/sports";
 import SelectMenu from "../components/SelectMenu";
+import Icon from "../components/Icon";
 
 const EMOJIS = ["🔥", "⚽", "🏏", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
 
@@ -331,7 +332,7 @@ export default function RoomPage() {
           )}
           {room.roomType === "private" && isHost && room.roomCode && (
             <button className="btn btn--ghost btn--sm" onClick={copyCode}>
-              {copied ? "✓ Copied!" : `Code: ${room.roomCode}`}
+              {copied ? "Copied" : `Code: ${room.roomCode}`}
             </button>
           )}
           {isHost && (
@@ -416,7 +417,7 @@ export default function RoomPage() {
               />
             ) : (
               <div className="room-video__placeholder">
-                <span>📺</span>
+                <span><Icon name="screen" size={26} /></span>
                 <p>No stream attached to this room</p>
                 <small>The host can attach a YouTube video or go live from Edit.</small>
               </div>
@@ -427,7 +428,7 @@ export default function RoomPage() {
         {/* Live chat */}
         <div className="room-chat card">
           <div className="room-chat__head">
-            <h3>Live chat</h3>
+            <h3>Match chat</h3>
             <span className="room-chat__live">
               <span className="room-chat__dot" /> LIVE
             </span>
@@ -436,7 +437,7 @@ export default function RoomPage() {
           <div className="room-chat__messages">
             {groupedMessages.length === 0 && (
               <p className="room-chat__empty">
-                No messages yet. Say something! 🎙
+                No messages yet. Kick things off.
               </p>
             )}
             {groupedMessages.map((m) =>
@@ -481,7 +482,7 @@ export default function RoomPage() {
               onClick={() => setEmojiOpen((o) => !o)}
               title="Emoji"
             >
-              😊
+              <Icon name="smile" size={19} />
             </button>
             <input
               className="input"

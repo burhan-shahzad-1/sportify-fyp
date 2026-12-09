@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Hls, { type ErrorData } from "hls.js";
+import Icon from "./Icon";
 
 interface LivePlayerProps {
   src: string;
@@ -96,7 +97,7 @@ export default function LivePlayer({ src, title }: LivePlayerProps) {
       />
       {waiting && (
         <div className="room-video__placeholder room-video__placeholder--overlay">
-          <span>📡</span>
+          <span><Icon name="signal" size={26} /></span>
           <p>Waiting for host stream…</p>
         </div>
       )}

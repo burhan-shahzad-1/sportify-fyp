@@ -38,7 +38,7 @@ export default function RoomCard({
   const logo2 = teamLogo(room.team2Name, teamLogos);
 
   return (
-    <article className="card card--hover room-card fade-up">
+    <article className={`card card--hover room-card room-card--${room.roomType}`}>
       <div className="room-card__top">
         <div className="room-card__badges">
           <span className={`badge badge--${room.roomType}`}>{room.roomType}</span>

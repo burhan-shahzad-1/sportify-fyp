@@ -176,13 +176,6 @@ export default function CreateRoomPage() {
           </div>
         )}
 
-        {streamMode === "live" && (
-          <p className="create-form__hint">
-            After you create the room, open it and share a camera or the screen.
-            People in the room watch that picture directly.
-          </p>
-        )}
-
         <div className="create-form__row">
           <div>
             <label className="label">Sport</label>

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import Icon from "./Icon";
 
 export interface SelectOption {
   value: string;
@@ -55,7 +56,7 @@ export default function SelectMenu({
         <span className={selected ? undefined : "menu-select__placeholder"}>
           {selected?.label || placeholder}
         </span>
-        <em aria-hidden>▾</em>
+        <em aria-hidden><Icon name="chevron" size={15} /></em>
       </button>
       {open && (
         <ul className="menu-select__list" id={listId} role="listbox">
