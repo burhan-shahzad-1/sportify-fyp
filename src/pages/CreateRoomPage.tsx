@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { createRoom } from "../services/roomService";
 import { getVideos, getSports, getTeams } from "../services/contentService";
@@ -16,18 +16,22 @@ const ROOM_TYPES: { value: RoomType; label: string; hint: string }[] = [
 const STREAM_MODES: { value: StreamMode; label: string; hint: string }[] = [
   { value: "none", label: "Chat only", hint: "No match feed — just chat and webcams." },
   { value: "youtube", label: "YouTube / library", hint: "Embed a video from the content library." },
-  { value: "live", label: "Go live (OBS)", hint: "Push RTMP from OBS; viewers watch HLS in the room." },
+  { value: "live", label: "Go live", hint: "A club or local host shares a camera or screen with the room." },
 ];
 
 export default function CreateRoomPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const isAdmin = profile?.role === "admin";
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [roomType, setRoomType] = useState<RoomType>("public");
   const [contentId, setContentId] = useState("");
-  const [streamMode, setStreamMode] = useState<StreamMode>("none");
+  const [streamMode, setStreamMode] = useState<StreamMode>(
+    params.get("live") === "1" ? "live" : "none"
+  );
   const [sportName, setSportName] = useState("");
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
@@ -36,6 +40,10 @@ export default function CreateRoomPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (isAdmin) navigate("/admin", { replace: true });
+  }, [isAdmin, navigate]);
 
   useEffect(() => {
     getVideos().then(setVideos).catch(console.error);
@@ -170,8 +178,8 @@ export default function CreateRoomPage() {
 
         {streamMode === "live" && (
           <p className="create-form__hint">
-            After you create the room, copy the OBS server URL and stream key from
-            the host panel. Start MediaMTX with <code>docker compose up mediamtx</code>.
+            After you create the room, open it and share a camera or the screen.
+            People in the room watch that picture directly.
           </p>
         )}
 

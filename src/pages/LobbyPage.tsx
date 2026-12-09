@@ -91,14 +91,14 @@ export default function LobbyPage() {
             Welcome back, <span>{displayName}</span>
           </h1>
           <p className="lobby-hero__lead">
-            Jump into a live room or start your own watch party.
+            Jump into a match room, or go live from your club.
           </p>
           <div className="lobby-hero__actions">
-            <button className="btn btn--primary" onClick={() => navigate("/rooms/new")}>
-              Create a Room
+            <button className="btn btn--primary" onClick={() => navigate("/rooms/new?live=1")}>
+              Go live
             </button>
             <button className="btn btn--ghost" onClick={() => navigate("/rooms")}>
-              Browse Rooms
+              Browse rooms
             </button>
           </div>
         </div>

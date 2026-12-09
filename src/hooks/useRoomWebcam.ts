@@ -32,6 +32,9 @@ interface PeerSlot {
 }
 
 function cameraErrorMessage(err: unknown): string {
+  if (!window.isSecureContext) {
+    return "iPhone only opens the camera on an https link. Use the secure address, then tap Start camera again.";
+  }
   if (err instanceof CameraLimitError) return err.message;
   if (err instanceof DOMException) {
     if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
@@ -340,16 +343,22 @@ export function useRoomWebcam(
     void touchLiveMember(roomId, { displayName }).catch(() => {});
   }, [displayName, enabled, roomId, uid]);
 
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (facing: "user" | "environment" = "user") => {
     if (!roomId || !uid || cameraOnRef.current || busy) return;
     setBusy(true);
     setError(null);
+    let stream: MediaStream | null = null;
     try {
-      await assertCameraSlot(roomId);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" },
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        throw new Error(
+          "iPhone only opens the camera on an https link. Use the secure address, then tap Start camera again."
+        );
+      }
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing } },
         audio: false,
       });
+      await assertCameraSlot(roomId);
       localStreamRef.current = stream;
       setLocalStream(stream);
       const track = stream.getVideoTracks()[0] ?? null;
@@ -360,6 +369,7 @@ export function useRoomWebcam(
       cameraOnRef.current = true;
       setCameraOn(true);
     } catch (err) {
+      stopTracks(stream);
       stopTracks(localStreamRef.current);
       localStreamRef.current = null;
       setLocalStream(null);

@@ -1,7 +1,22 @@
 const TOKEN_KEY = "sportify_token";
 
-export const API_URL =
-  import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:3001";
+function resolveApiUrl() {
+  const configured =
+    import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:3001";
+  if (typeof window === "undefined") return configured;
+  try {
+    const url = new URL(configured);
+    const host = window.location.hostname;
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return window.location.origin;
+    }
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return configured;
+  }
+}
+
+export const API_URL = resolveApiUrl();
 
 function readTabToken(): string | null {
   try {

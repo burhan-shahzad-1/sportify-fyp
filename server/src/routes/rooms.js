@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { v4 as uuidv4 } from "uuid";
 import { Room, toRoom } from "../models/Room.js";
+import { User } from "../models/User.js";
 import { Message, toMessage } from "../models/Message.js";
 import { Rating } from "../models/Rating.js";
 import { authRequired } from "../middleware/auth.js";
@@ -51,6 +52,12 @@ export function createRoomsRouter(io) {
       }
       if (hostId !== req.auth.uid) {
         return res.status(403).json({ error: "hostId must match authenticated user" });
+      }
+      const actor = await User.findOne({ uid: req.auth.uid }).select("role");
+      if (actor?.role === "admin" && streamMode === "live") {
+        return res.status(403).json({
+          error: "Admins publish embedded videos. Go live is for club accounts.",
+        });
       }
 
       const roomId = uuidv4();

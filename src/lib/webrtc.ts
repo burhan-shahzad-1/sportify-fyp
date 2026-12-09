@@ -1,4 +1,4 @@
-/** Public STUN only — enough for many networks. Add TURN later if peers can't connect. */
+/** STUN finds a direct path. TURN relays the video when the two phones are on different networks. */
 export const RTC_CONFIG: RTCConfiguration = {
   iceServers: [
     {
@@ -6,6 +6,15 @@ export const RTC_CONFIG: RTCConfiguration = {
         "stun:stun.l.google.com:19302",
         "stun:stun1.l.google.com:19302",
       ],
+    },
+    {
+      urls: [
+        "turn:openrelay.metered.ca:80",
+        "turn:openrelay.metered.ca:443",
+        "turn:openrelay.metered.ca:443?transport=tcp",
+      ],
+      username: "openrelayproject",
+      credential: "openrelayproject",
     },
   ],
 };
