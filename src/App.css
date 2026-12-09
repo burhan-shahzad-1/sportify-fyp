@@ -352,6 +352,27 @@
   min-width: 0;
 }
 
+.shell:has(.room-page) {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shell:has(.room-page) .shell__main {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shell:has(.room-page) .shell__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 16px;
+}
+
 .shell__scrim {
   display: none;
 }
@@ -977,7 +998,14 @@
 
 /* ---------- Room page ---------- */
 
-.room-page { padding-bottom: 40px; }
+.room-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  overflow: hidden;
+}
 
 .room-header {
   display: flex;
@@ -985,6 +1013,7 @@
   justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
+  flex-shrink: 0;
   margin-bottom: 22px;
 }
 
@@ -1025,17 +1054,38 @@
   display: grid;
   grid-template-columns: 1fr 360px;
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 
 @media (max-width: 1000px) {
+  .shell:has(.room-page),
+  .shell:has(.room-page) .shell__main {
+    height: auto;
+    overflow: visible;
+  }
+  .shell:has(.room-page) .shell__content {
+    display: block;
+    overflow: visible;
+    padding-bottom: 40px;
+  }
+  .room-page { overflow: visible; height: auto; }
   .room-layout { grid-template-columns: 1fr; }
 }
 
-.room-video-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.room-video-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
 
 .room-video {
-  aspect-ratio: 16 / 9;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   position: relative;
 }
@@ -1203,15 +1253,32 @@
 
 /* Chat */
 
+.room-extras {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  max-height: 28vh;
+  overflow: auto;
+}
+
 .room-chat {
   display: flex;
   flex-direction: column;
-  height: 620px;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
 @media (max-width: 1000px) {
-  .room-chat { height: 480px; }
+  .room-video {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    flex: none;
+  }
+  .room-chat { height: min(520px, 70vh); }
+  .room-extras { max-height: none; overflow: visible; }
 }
 
 .room-chat__head {

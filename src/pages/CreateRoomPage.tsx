@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { createRoom } from "../services/roomService";
 import { getVideos, getSports, getTeams } from "../services/contentService";
+import { isAllowedSport } from "../lib/sports";
+import SelectMenu from "../components/SelectMenu";
 import type { RoomType, Sport, StreamMode, Team, VideoContent } from "../types";
 
 const ROOM_TYPES: { value: RoomType; label: string; hint: string }[] = [
@@ -41,8 +43,20 @@ export default function CreateRoomPage() {
     getTeams().then(setTeams).catch(console.error);
   }, []);
 
+  const allowedSports = useMemo(
+    () => sports.filter((sport) => isAllowedSport(sport.name)),
+    [sports]
+  );
+  const allowedVideos = useMemo(
+    () => videos.filter((video) => isAllowedSport(video.category)),
+    [videos]
+  );
   const sportTeams = useMemo(
-    () => teams.filter((t) => !sportName || t.sport === sportName),
+    () =>
+      teams.filter(
+        (team) =>
+          isAllowedSport(team.sport) && (!sportName || team.sport === sportName)
+      ),
     [teams, sportName]
   );
 
@@ -138,18 +152,19 @@ export default function CreateRoomPage() {
         {streamMode === "youtube" && (
           <div>
             <label className="label">Video / stream</label>
-            <select
-              className="select"
+            <SelectMenu
+              ariaLabel="Video"
+              placeholder="Select a video"
               value={contentId}
-              onChange={(e) => setContentId(e.target.value)}
-            >
-              <option value="">Select a video</option>
-              {videos.map((v) => (
-                <option key={v.contentId} value={v.contentId}>
-                  {v.title || v.contentId}
-                </option>
-              ))}
-            </select>
+              onChange={setContentId}
+              options={[
+                { value: "", label: "Select a video" },
+                ...allowedVideos.map((video) => ({
+                  value: video.contentId,
+                  label: video.title || video.contentId,
+                })),
+              ]}
+            />
           </div>
         )}
 
@@ -163,54 +178,51 @@ export default function CreateRoomPage() {
         <div className="create-form__row">
           <div>
             <label className="label">Sport</label>
-            <select
-              className="select"
+            <SelectMenu
+              ariaLabel="Sport"
+              placeholder="Football or cricket"
               value={sportName}
-              onChange={(e) => {
-                setSportName(e.target.value);
+              onChange={(next) => {
+                setSportName(next);
                 setTeam1("");
                 setTeam2("");
               }}
-            >
-              <option value="">Any sport</option>
-              {sports.map((s) => (
-                <option key={s.id} value={s.name}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "Football or cricket" },
+                ...allowedSports.map((sport) => ({
+                  value: sport.name,
+                  label: sport.name,
+                })),
+              ]}
+            />
           </div>
           <div>
             <label className="label">Team 1</label>
-            <select
-              className="select"
+            <SelectMenu
+              ariaLabel="Team 1"
+              placeholder="Select team"
               value={team1}
-              onChange={(e) => setTeam1(e.target.value)}
-            >
-              <option value="">Select team</option>
-              {sportTeams.map((t) => (
-                <option key={t.id} value={t.name}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+              onChange={setTeam1}
+              options={[
+                { value: "", label: "Select team" },
+                ...sportTeams.map((team) => ({ value: team.name, label: team.name })),
+              ]}
+            />
           </div>
           <div>
             <label className="label">Team 2</label>
-            <select
-              className="select"
+            <SelectMenu
+              ariaLabel="Team 2"
+              placeholder="Select team"
               value={team2}
-              onChange={(e) => setTeam2(e.target.value)}
-            >
-              <option value="">Select team</option>
-              {sportTeams
-                .filter((t) => t.name !== team1)
-                .map((t) => (
-                  <option key={t.id} value={t.name}>
-                    {t.name}
-                  </option>
-                ))}
-            </select>
+              onChange={setTeam2}
+              options={[
+                { value: "", label: "Select team" },
+                ...sportTeams
+                  .filter((team) => team.name !== team1)
+                  .map((team) => ({ value: team.name, label: team.name })),
+              ]}
+            />
           </div>
         </div>
 

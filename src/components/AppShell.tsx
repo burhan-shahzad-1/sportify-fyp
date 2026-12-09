@@ -126,14 +126,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
             className={({ isActive }) => linkClass(isActive)}
             onClick={() => setMobileNav(false)}
           >
-            <span className="shell__icon">★</span>
-            Favorites
-          </NavLink>
-          <NavLink
-            to="/profile"
-            className={() => linkClass(false)}
-            onClick={() => setMobileNav(false)}
-          >
             <span className="shell__icon">⚙</span>
             Settings
           </NavLink>

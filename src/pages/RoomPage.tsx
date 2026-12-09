@@ -21,8 +21,10 @@ import WebcamStrip from "../components/WebcamStrip";
 import LivePlayer from "../components/LivePlayer";
 import ObsIngestPanel from "../components/ObsIngestPanel";
 import { useRoomWebcam } from "../hooks/useRoomWebcam";
+import { isAllowedSport } from "../lib/sports";
+import SelectMenu from "../components/SelectMenu";
 
-const EMOJIS = ["🔥", "⚽", "🏀", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
+const EMOJIS = ["🔥", "⚽", "🏏", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
 
 function streamModeOf(room: Room): StreamMode {
   return room.streamMode || (room.contentId ? "youtube" : "none");
@@ -185,6 +187,11 @@ export default function RoomPage() {
     setEditing(false);
   };
 
+  const matchVideos = useMemo(
+    () => videos.filter((video) => isAllowedSport(video.category)),
+    [videos]
+  );
+
   const senderName = (m: Message) =>
     m.senderName || names[m.senderId] || "Player";
 
@@ -283,7 +290,6 @@ export default function RoomPage() {
       </div>
 
       <div className="room-layout">
-        {/* Video + rating */}
         <div className="room-video-col">
           <div className="room-video card">
             {mode === "live" && room.livePlaybackUrl ? (
@@ -303,31 +309,6 @@ export default function RoomPage() {
               </div>
             )}
           </div>
-
-          {isHost && ingest && <ObsIngestPanel ingest={ingest} />}
-
-          {webcam.error && <p className="error-text">{webcam.error}</p>}
-
-          <WebcamStrip
-            localName={displayName}
-            localStream={webcam.localStream}
-            cameraOn={webcam.cameraOn}
-            remotes={webcam.remotes}
-          />
-
-          {room.roomType === "public" && (
-            <div className="card room-rating">
-              <div>
-                <h4>Rate this room</h4>
-                <small>
-                  {room.totalRatings > 0
-                    ? `${room.averageRating.toFixed(1)} average · ${room.totalRatings} rating${room.totalRatings > 1 ? "s" : ""}`
-                    : "Be the first to rate"}
-                </small>
-              </div>
-              <StarRating value={myRating} onChange={handleRate} size={26} />
-            </div>
-          )}
         </div>
 
         {/* Live chat */}
@@ -403,6 +384,32 @@ export default function RoomPage() {
         </div>
       </div>
 
+      {(ingest || webcam.error || webcam.cameraOn || webcam.remotes.length > 0 || room.roomType === "public") && (
+        <div className="room-extras">
+          {isHost && ingest && <ObsIngestPanel ingest={ingest} />}
+          {webcam.error && <p className="error-text">{webcam.error}</p>}
+          <WebcamStrip
+            localName={displayName}
+            localStream={webcam.localStream}
+            cameraOn={webcam.cameraOn}
+            remotes={webcam.remotes}
+          />
+          {room.roomType === "public" && (
+            <div className="card room-rating">
+              <div>
+                <h4>Rate this room</h4>
+                <small>
+                  {room.totalRatings > 0
+                    ? `${room.averageRating.toFixed(1)} average · ${room.totalRatings} rating${room.totalRatings > 1 ? "s" : ""}`
+                    : "Be the first to rate"}
+                </small>
+              </div>
+              <StarRating value={myRating} onChange={handleRate} size={26} />
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Edit modal */}
       {editing && (
         <div className="modal-overlay" onClick={() => setEditing(false)}>
@@ -427,31 +434,33 @@ export default function RoomPage() {
               </div>
               <div>
                 <label className="label">Match feed</label>
-                <select
-                  className="select"
+                <SelectMenu
+                  ariaLabel="Match feed"
                   value={editStreamMode}
-                  onChange={(e) => setEditStreamMode(e.target.value as StreamMode)}
-                >
-                  <option value="none">Chat only</option>
-                  <option value="youtube">YouTube / library</option>
-                  <option value="live">Go live (OBS)</option>
-                </select>
+                  onChange={(next) => setEditStreamMode(next as StreamMode)}
+                  options={[
+                    { value: "none", label: "Chat only" },
+                    { value: "youtube", label: "YouTube / library" },
+                    { value: "live", label: "Go live (OBS)" },
+                  ]}
+                />
               </div>
               {editStreamMode === "youtube" && (
                 <div>
                   <label className="label">Video</label>
-                  <select
-                    className="select"
+                  <SelectMenu
+                    ariaLabel="Video"
+                    placeholder="Select a video"
                     value={editContentId}
-                    onChange={(e) => setEditContentId(e.target.value)}
-                  >
-                    <option value="">Select a video</option>
-                    {videos.map((v) => (
-                      <option key={v.contentId} value={v.contentId}>
-                        {v.title || v.contentId}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setEditContentId}
+                    options={[
+                      { value: "", label: "Select a video" },
+                      ...matchVideos.map((video) => ({
+                        value: video.contentId,
+                        label: video.title || video.contentId,
+                      })),
+                    ]}
+                  />
                 </div>
               )}
             </div>

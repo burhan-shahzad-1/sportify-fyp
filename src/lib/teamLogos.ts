@@ -12,12 +12,6 @@ const FALLBACK_LOGOS: Record<string, string> = {
     "https://upload.wikimedia.org/wikipedia/commons/3/32/Flag_of_Pakistan.svg",
   India:
     "https://upload.wikimedia.org/wikipedia/en/4/41/Flag_of_India.svg",
-  "Los Angeles Lakers":
-    "https://upload.wikimedia.org/wikipedia/commons/3/3c/Los_Angeles_Lakers_logo.svg",
-  "Golden State Warriors":
-    "https://upload.wikimedia.org/wikipedia/en/0/01/Golden_State_Warriors_logo.svg",
-  "Boston Celtics":
-    "https://upload.wikimedia.org/wikipedia/en/8/8f/Boston_Celtics.svg",
 };
 
 export function buildTeamLogoMap(
