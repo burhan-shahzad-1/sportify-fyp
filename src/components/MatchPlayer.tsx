@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import Icon from "./Icon";
 
 export type MatchPlayerStatus = "offline" | "connecting" | "live" | "preview";
 
@@ -62,7 +63,7 @@ export default function MatchPlayer({
       )}
       {!showingVideo && !showingFrame && (
         <div className="room-video__placeholder">
-          <span>{status === "connecting" ? "⏳" : "📡"}</span>
+          <span><Icon name={status === "connecting" ? "clock" : "signal"} size={26} /></span>
           <p>
             {status === "connecting" ? "Connecting to host…" : "Stream is offline"}
           </p>

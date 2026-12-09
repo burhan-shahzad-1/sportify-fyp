@@ -76,11 +76,16 @@ router.post("/google", async (req, res, next) => {
       return res.status(500).json({ error: "Google sign-in is not configured on the server" });
     }
 
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: config.googleClientId,
-    });
-    const payload = ticket.getPayload();
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: config.googleClientId,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      return res.status(401).json({ error: "Google sign-in could not be verified. Please try again." });
+    }
     if (!payload?.email || !payload.sub) {
       return res.status(401).json({ error: "Invalid Google token" });
     }

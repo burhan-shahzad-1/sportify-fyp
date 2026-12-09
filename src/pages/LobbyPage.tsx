@@ -10,6 +10,8 @@ import type { Room, Team, UserProfile, Friendship } from "../types";
 import RoomCard from "../components/RoomCard";
 import JoinRoomModal from "../components/JoinRoomModal";
 import Avatar from "../components/Avatar";
+import Icon from "../components/Icon";
+import CountUp from "../components/CountUp";
 
 export default function LobbyPage() {
   const { user, profile } = useAuth();
@@ -84,45 +86,79 @@ export default function LobbyPage() {
 
   return (
     <div className="page lobby">
-      <section className="lobby-hero fade-up">
+      <section className="lobby-hero">
         <div className="lobby-hero__copy">
-          <p className="lobby-hero__eyebrow">Arena lobby</p>
+          <p className="lobby-hero__eyebrow">Lobby · {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</p>
           <h1>
             Welcome back, <span>{displayName}</span>
           </h1>
           <p className="lobby-hero__lead">
-            Jump into a match room, or go live from your club.
+            Pick a room and watch with your friends, or start one and go live.
           </p>
           <div className="lobby-hero__actions">
             <button className="btn btn--primary" onClick={() => navigate("/rooms/new?live=1")}>
-              Go live
+              <Icon name="broadcast" size={16} /> Go live
             </button>
             <button className="btn btn--ghost" onClick={() => navigate("/rooms")}>
               Browse rooms
             </button>
           </div>
         </div>
+
+        <aside className="lobby-board">
+          <div className="lobby-board__head">
+            <b>On now</b>
+            <span>{publicRooms.length} open</span>
+          </div>
+          {publicRooms.length === 0 ? (
+            <p className="lobby-board__empty">
+              {loading ? "Loading rooms…" : "Nothing on right now. Start the first room."}
+            </p>
+          ) : (
+            <ul className="lobby-board__list">
+              {publicRooms.slice(0, 4).map((room, i) => (
+                <li key={room.roomId}>
+                  <button type="button" className="lobby-board__row" onClick={() => enterRoom(room)}>
+                    <i>{String(i + 1).padStart(2, "0")}</i>
+                    <span>
+                      <strong>
+                        {room.team1Name && room.team2Name
+                          ? `${room.team1Name} v ${room.team2Name}`
+                          : room.name}
+                      </strong>
+                      <small>{room.participants.length} watching</small>
+                    </span>
+                    <em>
+                      <Icon name="arrow" size={15} />
+                    </em>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
       </section>
 
-      <section className="lobby-stats fade-up">
+
+      <section className="lobby-stats">
         <div className="lobby-stat">
-          <span className="lobby-stat__icon lobby-stat__icon--purple">◎</span>
+          <span className="lobby-stat__icon lobby-stat__icon--purple"><Icon name="broadcast" size={20} /></span>
           <div>
-            <strong>{publicRooms.length}</strong>
+            <strong><CountUp value={publicRooms.length} /></strong>
             <small>Live Rooms</small>
           </div>
         </div>
         <div className="lobby-stat">
-          <span className="lobby-stat__icon lobby-stat__icon--blue">☺</span>
+          <span className="lobby-stat__icon lobby-stat__icon--blue"><Icon name="users" size={20} /></span>
           <div>
-            <strong>{friendProfiles.length}</strong>
+            <strong><CountUp value={friendProfiles.length} /></strong>
             <small>Friends Online</small>
           </div>
         </div>
         <div className="lobby-stat">
-          <span className="lobby-stat__icon lobby-stat__icon--coral">✦</span>
+          <span className="lobby-stat__icon lobby-stat__icon--coral"><Icon name="play" size={18} /></span>
           <div>
-            <strong>{liveMatches}</strong>
+            <strong><CountUp value={liveMatches} /></strong>
             <small>Live Matches</small>
           </div>
         </div>
@@ -190,14 +226,14 @@ export default function LobbyPage() {
           <h2>Recent Activity</h2>
         </div>
         <div className="activity-list card">
-          {rooms.slice(0, 4).map((room, i) => (
+          {rooms.slice(0, 4).map((room) => (
             <button
               key={room.roomId}
               type="button"
               className="activity-row"
               onClick={() => enterRoom(room)}
             >
-              <span className="activity-row__icon">◎</span>
+              <span className="activity-row__icon"><Icon name={room.streamMode === "live" ? "broadcast" : "screen"} size={17} /></span>
               <div>
                 <strong>{room.name}</strong>
                 <small>
@@ -207,7 +243,9 @@ export default function LobbyPage() {
                     : ""}
                 </small>
               </div>
-              <em>{i === 0 ? "2m ago" : `${(i + 1) * 8}m ago`}</em>
+              <em>
+                <Icon name="arrow" size={16} />
+              </em>
             </button>
           ))}
           {rooms.length === 0 && (

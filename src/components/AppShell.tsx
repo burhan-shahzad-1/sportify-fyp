@@ -4,6 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { subscribeToFriendships } from "../services/friendService";
 import type { Friendship } from "../types";
 import Avatar from "./Avatar";
+import Icon from "./Icon";
+import ThemeToggle from "./ThemeToggle";
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { profile, user, logout } = useAuth();
@@ -77,7 +79,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               className={({ isActive }) => linkClass(isActive)}
               onClick={() => setMobileNav(false)}
             >
-              <span className="shell__icon">▣</span>
+              <span className="shell__icon"><Icon name="shield" /></span>
               Admin
             </NavLink>
           )}
@@ -87,7 +89,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             className={({ isActive }) => linkClass(isActive)}
             onClick={() => setMobileNav(false)}
           >
-            <span className="shell__icon">⌂</span>
+            <span className="shell__icon"><Icon name="home" /></span>
             Lobby
           </NavLink>
           <NavLink
@@ -97,7 +99,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             }
             onClick={() => setMobileNav(false)}
           >
-            <span className="shell__icon">◎</span>
+            <span className="shell__icon"><Icon name="broadcast" /></span>
             My Rooms
           </NavLink>
           <NavLink
@@ -107,7 +109,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             }
             onClick={() => setMobileNav(false)}
           >
-            <span className="shell__icon">▦</span>
+            <span className="shell__icon"><Icon name="grid" /></span>
             Browse Rooms
           </NavLink>
           <NavLink
@@ -117,7 +119,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             }
             onClick={() => setMobileNav(false)}
           >
-            <span className="shell__icon">☺</span>
+            <span className="shell__icon"><Icon name="users" /></span>
             Friends
           </NavLink>
           <NavLink
@@ -127,7 +129,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             }
             onClick={() => setMobileNav(false)}
           >
-            <span className="shell__icon">◉</span>
+            <span className="shell__icon"><Icon name="bell" /></span>
             Notifications
             {incoming.length > 0 && <span className="shell__badge">{incoming.length}</span>}
           </NavLink>
@@ -136,16 +138,23 @@ export default function AppShell({ children }: { children: ReactNode }) {
             className={({ isActive }) => linkClass(isActive)}
             onClick={() => setMobileNav(false)}
           >
-            <span className="shell__icon">⚙</span>
+            <span className="shell__icon"><Icon name="settings" /></span>
             Settings
           </NavLink>
         </nav>
 
         <div className="shell__promo">
-          <p>Go Premium</p>
-          <span>Unlock HD rooms & exclusive matches.</span>
-          <button type="button" className="btn btn--primary btn--sm">
-            Upgrade Now
+          <p>Match on?</p>
+          <span>Start a room and share your screen or camera with friends.</span>
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            onClick={() => {
+              setMobileNav(false);
+              navigate("/rooms/new?live=1");
+            }}
+          >
+            <Icon name="broadcast" size={15} /> Go live
           </button>
         </div>
 
@@ -168,11 +177,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
             aria-label="Open navigation"
             onClick={() => setMobileNav(true)}
           >
-            ☰
+            <Icon name="menu" size={20} />
           </button>
 
           <form className="shell__search" onSubmit={onSearch}>
-            <span aria-hidden>⌕</span>
+            <Icon name="search" size={17} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -181,6 +190,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </form>
 
           <div className="shell__top-actions">
+            <ThemeToggle />
             <div className="shell__notif" ref={notifRef}>
               <button
                 type="button"
@@ -188,7 +198,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 aria-label="Notifications"
                 onClick={() => setNotifOpen((o) => !o)}
               >
-                ✦
+                <Icon name="bell" />
                 {incoming.length > 0 && <i className="shell__dot" />}
               </button>
               {notifOpen && (
@@ -219,7 +229,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               >
                 <Avatar name={name} src={profile?.profilePicUrl} size={34} />
                 <span>{name}</span>
-                <em>▾</em>
+                <em><Icon name="chevron" size={14} /></em>
               </button>
               {menuOpen && (
                 <div className="shell__dropdown card">
@@ -254,7 +264,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           end
           className={({ isActive }) => `shell__tab${isActive ? " shell__tab--active" : ""}`}
         >
-          <span>⌂</span>
+          <span><Icon name="home" size={20} /></span>
           Lobby
         </NavLink>
         <NavLink
@@ -263,7 +273,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             `shell__tab${location.pathname.startsWith("/rooms") ? " shell__tab--active" : ""}`
           }
         >
-          <span>▦</span>
+          <span><Icon name="grid" size={20} /></span>
           Rooms
         </NavLink>
         <NavLink
@@ -272,7 +282,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             `shell__tab${location.pathname === "/friends" ? " shell__tab--active" : ""}`
           }
         >
-          <span>☺</span>
+          <span><Icon name="users" size={20} /></span>
           Friends
           {incoming.length > 0 && <i className="shell__tab-badge">{incoming.length}</i>}
         </NavLink>
@@ -280,7 +290,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           to="/profile"
           className={({ isActive }) => `shell__tab${isActive ? " shell__tab--active" : ""}`}
         >
-          <span>★</span>
+          <span><Icon name="user" size={20} /></span>
           Profile
         </NavLink>
       </nav>

@@ -11,6 +11,7 @@ import {
 import { getUserProfiles, searchUsers } from "../services/userService";
 import type { Friendship, UserProfile } from "../types";
 import Avatar from "../components/Avatar";
+import Icon from "../components/Icon";
 
 type Tab = "friends" | "requests" | "find";
 
@@ -181,7 +182,7 @@ export default function FriendsPage() {
             <div className="friend-list fade-up">
               {accepted.length === 0 ? (
                 <div className="empty-state card friends-empty">
-                  <span className="friends-empty__icon">☺</span>
+                  <span className="friends-empty__icon"><Icon name="users" size={22} /></span>
                   <h3>No friends yet</h3>
                   <p>Find players and send your first request.</p>
                   <button className="btn btn--primary btn--sm" onClick={() => selectTab("find")}>
@@ -229,7 +230,7 @@ export default function FriendsPage() {
             <div className="notif-stack fade-up">
               {incoming.length === 0 && outgoing.length === 0 ? (
                 <div className="empty-state card friends-empty">
-                  <span className="friends-empty__icon">✦</span>
+                  <span className="friends-empty__icon"><Icon name="bell" size={22} /></span>
                   <h3>You’re all caught up</h3>
                   <p>New friend requests will show up here.</p>
                 </div>
@@ -312,7 +313,7 @@ export default function FriendsPage() {
           {tab === "find" && (
             <div className="fade-up">
               <form className="find-bar find-bar--rich card" onSubmit={runSearch}>
-                <span aria-hidden>⌕</span>
+                <span aria-hidden><Icon name="search" /></span>
                 <input
                   className="input"
                   value={query}
@@ -348,7 +349,7 @@ export default function FriendsPage() {
                         <small>{p.email}</small>
                       </div>
                       {rel?.status === "accepted" ? (
-                        <span className="friend-row__chip">✓ Friends</span>
+                        <span className="friend-row__chip"><Icon name="check" size={13} strokeWidth={2.6} /> Friends</span>
                       ) : rel?.status === "pending" || justSent ? (
                         <span className="friend-row__status">Request pending</span>
                       ) : (

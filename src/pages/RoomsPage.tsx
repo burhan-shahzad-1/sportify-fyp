@@ -7,6 +7,7 @@ import { buildTeamLogoMap } from "../lib/teamLogos";
 import type { Room, RoomType, Team } from "../types";
 import RoomCard from "../components/RoomCard";
 import JoinRoomModal from "../components/JoinRoomModal";
+import Icon from "../components/Icon";
 
 type Filter = "all" | RoomType;
 
@@ -112,7 +113,7 @@ export default function RoomsPage() {
           </p>
         </div>
         <button className="btn btn--primary" onClick={() => navigate("/rooms/new")}>
-          + Create room
+          <Icon name="plus" size={16} strokeWidth={2.4} /> Create room
         </button>
       </div>
 
@@ -138,7 +139,7 @@ export default function RoomsPage() {
 
       {teamFilter && (
         <button className="btn btn--ghost btn--sm rooms-clear-filter" onClick={() => navigate("/rooms")}>
-          ✕ Clear team filter
+          <Icon name="close" size={14} /> Clear team filter
         </button>
       )}
 
