@@ -2148,14 +2148,12 @@
 @media (max-width: 640px) { .create-form__types--two { grid-template-columns: 1fr; } }
 
 /* login side: stadium photo behind the form */
-.login__side { background-size: cover; background-position: center; }
 .login__side::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); }
 .login__side > * { position: relative; }
 .login__side > .login__theme { position: absolute; }
 .login__panel { background: var(--chrome); padding: 32px 28px; border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
 
 /* lobby: photo behind the welcome text */
-.lobby-hero__copy--pic { background-size: cover; background-position: center; }
 .lobby-hero__copy--pic .lobby-hero__eyebrow { color: rgba(255, 255, 255, 0.75); }
 .lobby-hero__copy--pic h1 { color: #fff; }
 .lobby-hero__copy--pic h1 span { color: rgba(255, 255, 255, 0.7); }
@@ -2163,7 +2161,6 @@
 .lobby-hero__copy--pic .btn--ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
 /* profile header: name, email and bio on an even rhythm; tap the photo to change it */
-.profile-head__text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .profile-head__text .page-title { margin: 0; line-height: 1.1; }
 .profile-head__email,
 .profile-head__bio { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.45; }
