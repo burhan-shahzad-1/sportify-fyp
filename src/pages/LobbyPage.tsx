@@ -2,7 +2,7 @@ import heroPic from "../assets/login-stadium.jpg";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { subscribeToRooms, joinRoom } from "../services/roomService";
+import { subscribeToRooms, joinRoom, joinRoomByCode } from "../services/roomService";
 import { getTeams } from "../services/contentService";
 import { subscribeToFriendships } from "../services/friendService";
 import { getUserProfiles } from "../services/userService";
@@ -22,6 +22,7 @@ export default function LobbyPage() {
   const [friendships, setFriendships] = useState<Friendship[]>([]);
   const [friendProfiles, setFriendProfiles] = useState<UserProfile[]>([]);
   const [codeRoom, setCodeRoom] = useState<Room | null>(null);
+  const [codeJoinOpen, setCodeJoinOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -76,10 +77,10 @@ export default function LobbyPage() {
     navigate(`/rooms/${room.roomId}`);
   };
 
-  const confirmPrivateJoin = async () => {
+  const confirmPrivateJoin = async (code: string) => {
     const room = codeRoom!;
+    await joinRoom(room.roomId, user!.uid, code);
     setCodeRoom(null);
-    await joinRoom(room.roomId, user!.uid);
     navigate(`/rooms/${room.roomId}`);
   };
 
@@ -102,6 +103,9 @@ export default function LobbyPage() {
           <div className="lobby-hero__actions">
             <button className="btn btn--primary" onClick={() => navigate("/rooms/new?live=1")}>
               <Icon name="broadcast" size={16} /> Go live
+            </button>
+            <button className="btn btn--ghost" onClick={() => setCodeJoinOpen(true)}>
+              Join with code
             </button>
             <button className="btn btn--ghost" onClick={() => navigate("/rooms")}>
               Browse rooms
@@ -263,8 +267,18 @@ export default function LobbyPage() {
       {codeRoom && (
         <JoinRoomModal
           room={codeRoom}
-          onConfirm={confirmPrivateJoin}
+          onSubmit={confirmPrivateJoin}
           onClose={() => setCodeRoom(null)}
+        />
+      )}
+      {codeJoinOpen && (
+        <JoinRoomModal
+          onSubmit={async (code) => {
+            const room = await joinRoomByCode(code);
+            setCodeJoinOpen(false);
+            navigate(`/rooms/${room.roomId}`);
+          }}
+          onClose={() => setCodeJoinOpen(false)}
         />
       )}
     </div>

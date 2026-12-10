@@ -80,6 +80,10 @@ export default function WatchPlayer({ roomId, videoId, isHost, uid }: WatchPlaye
   const uidRef = useRef(uid);
   const roomRef = useRef(roomId);
   const videoRef = useRef(videoId);
+  // Viewer paused on their own: stop following the host until they press play.
+  const selfPausedRef = useRef(false);
+  const lastStateAt = useRef(0);
+  const [selfPaused, setSelfPaused] = useState(false);
   const [clock, setClock] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
@@ -107,8 +111,16 @@ export default function WatchPlayer({ roomId, videoId, isHost, uid }: WatchPlaye
       publishPlayback(roomRef.current, videoRef.current, seconds, isPlaying);
     };
 
+    /** Where the host is now: last report plus the time since, if it was playing. */
+    const hostSecondsNow = () => {
+      const st = pendingRef.current;
+      if (!st) return 0;
+      return st.playing ? st.seconds + (Date.now() - lastStateAt.current) / 1000 : st.seconds;
+    };
+
     const follow = (player: YtPlayer, state: PlaybackState) => {
       if (bootedRef.current && state.by === uidRef.current) return;
+      if (!isHostRef.current && selfPausedRef.current) return;
       if (!state.videoId || state.videoId !== videoRef.current) {
         if (isHostRef.current && !bootedRef.current) {
           bootedRef.current = true;
@@ -159,7 +171,28 @@ export default function WatchPlayer({ roomId, videoId, isHost, uid }: WatchPlaye
               if (helloSeen.current && pendingRef.current) follow(player, pendingRef.current);
             },
             onStateChange: (event) => {
-              if (cancelled || !isHostRef.current || !bootedRef.current) return;
+              if (cancelled || !bootedRef.current) return;
+              if (!isHostRef.current) {
+                const YT = window.YT;
+                if (!YT) return;
+                if (event.data === YT.PlayerState.PAUSED) {
+                  // Ignore pauses we caused by following the host; only count the viewer's own.
+                  if (Date.now() < suppressUntil.current || !pendingRef.current?.playing) return;
+                  selfPausedRef.current = true;
+                  setSelfPaused(true);
+                } else if (event.data === YT.PlayerState.PLAYING && selfPausedRef.current) {
+                  // Viewer pressed play: jump back to where the host is now.
+                  selfPausedRef.current = false;
+                  setSelfPaused(false);
+                  const st = pendingRef.current;
+                  if (st) {
+                    suppressUntil.current = Date.now() + 1200;
+                    player.seekTo(hostSecondsNow(), true);
+                    if (!st.playing) player.pauseVideo();
+                  }
+                }
+                return;
+              }
               if (Date.now() < suppressUntil.current) return;
               const playingNow = event.data === window.YT?.PlayerState.PLAYING;
               const paused = event.data === window.YT?.PlayerState.PAUSED;
@@ -176,6 +209,7 @@ export default function WatchPlayer({ roomId, videoId, isHost, uid }: WatchPlaye
 
     const unsub = subscribeToPlayback(roomId, (state) => {
       pendingRef.current = state;
+      lastStateAt.current = Date.now();
       helloSeen.current = true;
       const player = playerRef.current;
       if (!readyRef.current || !player) return;
@@ -222,7 +256,9 @@ export default function WatchPlayer({ roomId, videoId, isHost, uid }: WatchPlaye
       <div className="watch-sync">
         {failed
           ? "Video could not load"
-          : playing
+          : selfPaused
+            ? "You paused · press play to catch up"
+            : playing
             ? `Watching together · ${formatClock(clock)}`
             : `Paused together · ${formatClock(clock)}`}
       </div>

@@ -2,45 +2,57 @@ import { useState } from "react";
 import type { Room } from "../types";
 
 interface JoinRoomModalProps {
-  room: Room;
-  onConfirm: () => void;
+  /** The private room being joined; leave out for "join with a code". */
+  room?: Room | null;
+  /** Checks the code with the server; throw to show the error. */
+  onSubmit: (code: string) => Promise<void>;
   onClose: () => void;
 }
 
 /** Access-code gate for private rooms. */
-export default function JoinRoomModal({ room, onConfirm, onClose }: JoinRoomModalProps) {
+export default function JoinRoomModal({ room, onSubmit, onClose }: JoinRoomModalProps) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (code.trim().toUpperCase() === (room.roomCode ?? "").toUpperCase()) {
-      onConfirm();
-    } else {
-      setError("Incorrect access code. Ask the host for the room code.");
+    if (code.length !== 6) {
+      setError("Room codes are 6 letters or numbers.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await onSubmit(code);
+    } catch (err) {
+      setError((err as Error).message || "Could not join. Check the code with the host.");
+      setBusy(false);
     }
   };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal card" onClick={(e) => e.stopPropagation()}>
-        <h3>Private room</h3>
+        <h3>{room ? "Private room" : "Join with a code"}</h3>
         <p className="modal__hint">
-          “{room.name}” is private. Enter the 6-character access code to join.
+          {room
+            ? `“${room.name}” is private. Enter the 6-character access code to join.`
+            : "Enter the 6-character code the host shared with you."}
         </p>
         <form onSubmit={submit}>
           <input
             className="input modal__code-input"
             value={code}
             onChange={(e) => {
-              setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+              // Upper-case, drop spaces/symbols; keep the last 6 so pasting "Code: AB12CD" works.
+              setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(-6));
               setError("");
             }}
             placeholder="e.g. KJ7RWP"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            maxLength={6}
             autoFocus
           />
           {error && <p className="error-text">{error}</p>}
@@ -48,8 +60,8 @@ export default function JoinRoomModal({ room, onConfirm, onClose }: JoinRoomModa
             <button type="button" className="btn btn--ghost" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="btn btn--primary">
-              Join room
+            <button type="submit" className="btn btn--primary" disabled={busy}>
+              {busy ? "Joining…" : "Join room"}
             </button>
           </div>
         </form>

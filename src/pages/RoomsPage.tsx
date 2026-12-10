@@ -81,10 +81,10 @@ export default function RoomsPage() {
     navigate(`/rooms/${room.roomId}`);
   };
 
-  const confirmPrivateJoin = async () => {
+  const confirmPrivateJoin = async (code: string) => {
     const room = codeRoom!;
+    await joinRoom(room.roomId, user!.uid, code);
     setCodeRoom(null);
-    await joinRoom(room.roomId, user!.uid);
     navigate(`/rooms/${room.roomId}`);
   };
 
@@ -177,7 +177,7 @@ export default function RoomsPage() {
       {codeRoom && (
         <JoinRoomModal
           room={codeRoom}
-          onConfirm={confirmPrivateJoin}
+          onSubmit={confirmPrivateJoin}
           onClose={() => setCodeRoom(null)}
         />
       )}

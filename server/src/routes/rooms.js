@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { v4 as uuidv4 } from "uuid";
-import { Room, toRoom } from "../models/Room.js";
+import { Room, toRoom, toRoomFor, normalizeCode } from "../models/Room.js";
 import { User } from "../models/User.js";
 import { Message, toMessage } from "../models/Message.js";
 import { Rating } from "../models/Rating.js";
@@ -29,7 +29,7 @@ export function createRoomsRouter(io) {
     try {
       const room = await Room.findOne({ roomId: req.params.roomId });
       if (!room) return res.status(404).json({ error: "Room not found" });
-      res.json(toRoom(room));
+      res.json(toRoomFor(room, req.auth.uid));
     } catch (e) {
       next(e);
     }
@@ -86,7 +86,7 @@ export function createRoomsRouter(io) {
       await room.save();
 
       io.emit("rooms:update", await listRooms());
-      res.status(201).json({ roomId: room.roomId, room: toRoom(room) });
+      res.status(201).json({ roomId: room.roomId, room: toRoomFor(room, req.auth.uid) });
     } catch (e) {
       next(e);
     }
@@ -134,11 +134,44 @@ export function createRoomsRouter(io) {
           contentId: req.body.contentId,
         });
       }
+      if (room.roomType === "private" && !room.roomCode) room.roomCode = generateRoomCode();
       await room.save();
       const payload = toRoom(room);
       io.emit("rooms:update", await listRooms());
       io.to(`room:${room.roomId}`).emit("room:update", payload);
-      res.json(payload);
+      res.json(toRoomFor(room, req.auth.uid));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  const addParticipant = async (room, uid) => {
+    if (!room.participants.includes(uid)) {
+      room.participants.push(uid);
+      await room.save();
+      io.emit("rooms:update", await listRooms());
+      io.to(`room:${room.roomId}`).emit("room:update", toRoom(room));
+    }
+  };
+
+  const isAdmin = async (uid) => (await User.findOne({ uid }, { role: 1 }))?.role === "admin";
+
+  // Join a private room from just its code (lobby "Join with code").
+  router.post("/join-by-code", authRequired, async (req, res, next) => {
+    try {
+      const code = normalizeCode(req.body?.code);
+      if (code.length !== 6) {
+        return res.status(400).json({ error: "Room codes are 6 letters or numbers." });
+      }
+      const room = await Room.findOne({
+        roomType: "private",
+        roomCode: { $regex: `^${code}$`, $options: "i" },
+      });
+      if (!room) {
+        return res.status(404).json({ error: "No private room has that code. Check it with the host." });
+      }
+      await addParticipant(room, req.auth.uid);
+      res.json(toRoomFor(room, req.auth.uid));
     } catch (e) {
       next(e);
     }
@@ -152,14 +185,36 @@ export function createRoomsRouter(io) {
       if (userId !== req.auth.uid) {
         return res.status(403).json({ error: "Cannot join as another user" });
       }
-      if (!room.participants.includes(userId)) {
-        room.participants.push(userId);
-        await room.save();
+      const needsCode =
+        room.roomType === "private" &&
+        room.hostId !== userId &&
+        !room.participants.includes(userId) &&
+        !(await isAdmin(userId));
+      if (needsCode && normalizeCode(req.body?.code) !== normalizeCode(room.roomCode)) {
+        return res.status(403).json({
+          error: "Incorrect access code. Ask the host for the room code.",
+          code: "bad_code",
+        });
       }
-      const payload = toRoom(room);
-      io.emit("rooms:update", await listRooms());
-      io.to(`room:${room.roomId}`).emit("room:update", payload);
-      res.json(payload);
+      await addParticipant(room, userId);
+      res.json(toRoomFor(room, userId));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post("/:roomId/leave", authRequired, async (req, res, next) => {
+    try {
+      const room = await Room.findOne({ roomId: req.params.roomId });
+      if (!room) return res.status(404).json({ error: "Room not found" });
+      const uid = req.auth.uid;
+      if (uid !== room.hostId && room.participants.includes(uid)) {
+        room.participants = room.participants.filter((p) => p !== uid);
+        await room.save();
+        io.emit("rooms:update", await listRooms());
+        io.to(`room:${room.roomId}`).emit("room:update", toRoom(room));
+      }
+      res.json({ ok: true });
     } catch (e) {
       next(e);
     }

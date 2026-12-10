@@ -90,11 +90,23 @@ export async function getRoomIngest(roomId: string): Promise<RoomIngest> {
   return api<RoomIngest>(`/api/rooms/${roomId}/ingest`);
 }
 
-export async function joinRoom(roomId: string, userId: string): Promise<void> {
+export async function joinRoom(roomId: string, userId: string, code?: string): Promise<void> {
   await api(`/api/rooms/${roomId}/join`, {
     method: "POST",
-    body: JSON.stringify({ userId }),
+    body: JSON.stringify({ userId, code }),
   });
+}
+
+/** Join a private room from its 6-character code alone. Returns the room. */
+export async function joinRoomByCode(code: string): Promise<Room> {
+  return api<Room>("/api/rooms/join-by-code", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function leaveRoom(roomId: string): Promise<void> {
+  await api(`/api/rooms/${roomId}/leave`, { method: "POST" });
 }
 
 export async function deleteRoom(roomId: string): Promise<void> {

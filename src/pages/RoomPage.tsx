@@ -9,7 +9,10 @@ import {
   updateRoom,
   rateRoom,
   getUserRating,
+  joinRoom,
+  leaveRoom,
 } from "../services/roomService";
+import JoinRoomModal from "../components/JoinRoomModal";
 import { getVideo, getYouTubeEmbedUrl, getYouTubeId, getVideos } from "../services/contentService";
 import { getUserProfiles } from "../services/userService";
 import type { Message, Room, StreamMode, VideoContent } from "../types";
@@ -58,7 +61,21 @@ export default function RoomPage() {
   const isAdmin = profile?.role === "admin";
   const displayName = profile?.displayName || user?.displayName || "Player";
   const mode = room ? streamModeOf(room) : "none";
-  const inRoom = Boolean(roomId && room && !roomGone && user);
+  // Private rooms: anyone who is not the host, a member or an admin must enter the code first.
+  const needsCode = Boolean(
+    room &&
+      user &&
+      room.roomType === "private" &&
+      !isHost &&
+      !isAdmin &&
+      !room.participants.includes(user.uid)
+  );
+  const inRoom = Boolean(roomId && room && !roomGone && user && !needsCode);
+  // The server only sends the access code to the host, and broadcasts leave it out, so keep it.
+  const [hostCode, setHostCode] = useState("");
+  useEffect(() => {
+    if (room?.roomCode) setHostCode(room.roomCode);
+  }, [room?.roomCode]);
   const webcam = useRoomWebcam(roomId, user?.uid ?? "", displayName, inRoom);
   const match = useMatchStream(roomId, user?.uid ?? "", Boolean(isHost), inRoom);
 
@@ -147,8 +164,8 @@ export default function RoomPage() {
   };
 
   const copyCode = async () => {
-    if (!room?.roomCode) return;
-    await navigator.clipboard.writeText(room.roomCode);
+    if (!hostCode) return;
+    await navigator.clipboard.writeText(hostCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -157,6 +174,11 @@ export default function RoomPage() {
     if (!roomId) return;
     setMyRating(stars);
     await rateRoom(roomId, user!.uid, stars);
+  };
+
+  const handleLeave = async () => {
+    if (roomId && !isHost) await leaveRoom(roomId).catch(() => {});
+    navigate("/", { replace: true });
   };
 
   const handleDelete = async () => {
@@ -242,6 +264,20 @@ export default function RoomPage() {
     return (
       <div className="center-fill">
         <div className="spinner" />
+      </div>
+    );
+  }
+
+  if (needsCode) {
+    return (
+      <div className="page center-fill">
+        <JoinRoomModal
+          room={room}
+          onSubmit={async (code) => {
+            await joinRoom(room.roomId, user!.uid, code);
+          }}
+          onClose={() => navigate("/rooms", { replace: true })}
+        />
       </div>
     );
   }
@@ -337,9 +373,9 @@ export default function RoomPage() {
                   : "Start camera"}
           </button>
           )}
-          {room.roomType === "private" && isHost && room.roomCode && (
+          {room.roomType === "private" && isHost && hostCode && (
             <button className="btn btn--ghost btn--sm" onClick={copyCode}>
-              {copied ? "Copied" : `Code: ${room.roomCode}`}
+              {copied ? "Copied" : `Code: ${hostCode}`}
             </button>
           )}
           {isHost && (
@@ -362,6 +398,9 @@ export default function RoomPage() {
               </button>
             </>
           )}
+          <button className="btn btn--ghost btn--sm" onClick={handleLeave}>
+            <Icon name="logout" size={14} /> Leave room
+          </button>
         </div>
       </div>
 

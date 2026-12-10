@@ -3,7 +3,7 @@ import { config } from "./config.js";
 import { listRooms } from "./routes/rooms.js";
 import { Friendship, toFriendship } from "./models/Friendship.js";
 import { Message, toMessage } from "./models/Message.js";
-import { Room, toRoom } from "./models/Room.js";
+import { Room, toRoom, toRoomFor } from "./models/Room.js";
 import { User } from "./models/User.js";
 import {
   MAX_LIVE_CAMERAS,
@@ -174,7 +174,7 @@ export function setupSocket(io) {
         socket.join(`room:${roomId}`);
         trackMatchJoin(io, socket, roomId);
         const room = await Room.findOne({ roomId });
-        socket.emit("room:update", toRoom(room));
+        socket.emit("room:update", toRoomFor(room, socket.uid));
         const messages = await Message.find({ roomId }).sort({ timestamp: 1 });
         socket.emit("messages:update", { roomId, messages: messages.map(toMessage) });
         emitPlayback(io, roomId, socket);

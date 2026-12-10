@@ -24,7 +24,8 @@ export type IconName =
   | "clock"
   | "arrow"
   | "sun"
-  | "moon";
+  | "moon"
+  | "logout";
 
 const PATHS: Record<IconName, string[]> = {
   home: ["M3 10.5 12 3l9 7.5", "M5 9v11h5v-6h4v6h5V9"],
@@ -51,6 +52,7 @@ const PATHS: Record<IconName, string[]> = {
   arrow: ["M5 12h14", "M13 6l6 6-6 6"],
   sun: ["M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M12 2v2", "M12 20v2", "M4.9 4.9l1.4 1.4", "M17.7 17.7l1.4 1.4", "M2 12h2", "M20 12h2", "M4.9 19.1l1.4-1.4", "M17.7 6.3l1.4-1.4"],
   moon: ["M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"],
+  logout: ["M15 4h4v16h-4", "M10 8l-4 4 4 4", "M6 12h10"],
 };
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {

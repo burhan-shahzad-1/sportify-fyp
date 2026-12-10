@@ -32,6 +32,19 @@ const roomSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
+/** Room as sent to one user: the access code is only included for the host. */
+export function toRoomFor(doc, uid) {
+  const room = toRoom(doc);
+  if (!room) return room;
+  const d = typeof doc.toObject === "function" ? doc.toObject() : doc;
+  if (uid && uid === d.hostId) room.roomCode = (d.roomCode ?? "").toUpperCase();
+  return room;
+}
+
+export function normalizeCode(code) {
+  return String(code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 export function toRoom(doc) {
   if (!doc) return null;
   const d = typeof doc.toObject === "function" ? doc.toObject() : doc;
@@ -47,7 +60,8 @@ export function toRoom(doc) {
     createdAt: d.createdAt ?? null,
     hostId: d.hostId ?? "",
     privacySettings: d.privacySettings ?? {},
-    roomCode: (d.roomCode ?? "").toUpperCase(),
+    // The access code is never sent to everyone; see toRoomFor().
+    roomCode: "",
     team1Name: d.team1Name ?? "",
     team2Name: d.team2Name ?? "",
     competitiveFeatures: d.competitiveFeatures ?? {},
