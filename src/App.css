@@ -2144,13 +2144,20 @@
 .login__google-wrap iframe { color-scheme: light; }
 .login__google-wrap > div { border-radius: 4px; overflow: hidden; }
 
-.lobby-banner {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
-  margin-bottom: 18px; padding: 24px 28px; border-radius: var(--radius);
-  background: linear-gradient(110deg, #0f5132, #14271f); color: #fff;
-}
-.lobby-banner h2 { font-size: 20px; }
-.lobby-banner p { color: rgba(255, 255, 255, 0.78); }
-.lobby-banner .btn { background: #fff; color: #111; }
 .create-form__types--two { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 640px) { .create-form__types--two { grid-template-columns: 1fr; } }
+
+/* sports pictures: login stage picture under the tagline, login side background, lobby strip */
+.login__stage-pic { display: block; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; object-fit: cover; margin-top: 32px; border-radius: var(--radius); animation: rise 0.8s var(--ease-out) 0.4s both; }
+.login__side { background-size: cover; background-position: center; }
+.login__side::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); }
+.login__side > * { position: relative; }
+.login__side > .login__theme { position: absolute; }
+.lobby-pics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+.lobby-pics figure { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius); aspect-ratio: 16 / 6; background: var(--surface); }
+.lobby-pics img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s var(--ease-out); }
+.lobby-pics figure:hover img { transform: scale(1.05); }
+.lobby-pics figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 8px; font-size: 12.5px; font-weight: 600; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }
+@media (max-width: 900px) { .login__stage-pic { display: none; } }
+@media (max-width: 640px) { .lobby-pics { grid-template-columns: 1fr; } }
+.login__panel { background: var(--chrome); padding: 32px 28px; border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
