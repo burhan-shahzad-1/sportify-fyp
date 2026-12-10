@@ -1,5 +1,4 @@
 import loginBg from "../assets/login-stadium.jpg";
-import stagePic from "../assets/cricket-ground.jpg";
 import { useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
@@ -78,7 +77,6 @@ export default function LoginPage() {
             match.
           </p>
         </div>
-        <img className="login__stage-pic" src={stagePic} alt="Cricket ground" />
       </section>
 
       <div className="login__side" style={{ backgroundImage: `url(${loginBg})` }}>
