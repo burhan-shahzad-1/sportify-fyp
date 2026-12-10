@@ -23,6 +23,7 @@ import { useRoomWebcam } from "../hooks/useRoomWebcam";
 import { isAllowedSport } from "../lib/sports";
 import SelectMenu from "../components/SelectMenu";
 import Icon from "../components/Icon";
+import { confirmDialog } from "../components/ConfirmDialog";
 
 const EMOJIS = ["🔥", "⚽", "🏏", "🎉", "😂", "😱", "👏", "💪", "❤️", "😭", "🥅", "🏆"];
 
@@ -160,7 +161,13 @@ export default function RoomPage() {
 
   const handleDelete = async () => {
     if (!roomId || !room) return;
-    if (window.confirm(`Delete room "${room.name}"? This cannot be undone.`)) {
+    if (
+      await confirmDialog({
+        title: "Delete this room?",
+        message: `"${room.name}" and its chat will be removed for everyone. This cannot be undone.`,
+        confirmLabel: "Delete room",
+      })
+    ) {
       await deleteRoom(roomId);
       navigate("/rooms", { replace: true });
     }

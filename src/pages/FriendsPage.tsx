@@ -12,6 +12,7 @@ import { getUserProfiles, searchUsers } from "../services/userService";
 import type { Friendship, UserProfile } from "../types";
 import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
+import { confirmDialog } from "../components/ConfirmDialog";
 
 type Tab = "friends" | "requests" | "find";
 
@@ -209,9 +210,13 @@ export default function FriendsPage() {
                       <span className="friend-row__chip">Friend</span>
                       <button
                         className="btn btn--ghost btn--sm"
-                        onClick={() => {
+                        onClick={async () => {
                           if (
-                            window.confirm(`Remove ${p?.displayName ?? "this friend"}?`)
+                            await confirmDialog({
+                              title: "Remove friend?",
+                              message: `${p?.displayName ?? "This player"} will be removed from your friends. You can add them again later.`,
+                              confirmLabel: "Remove",
+                            })
                           ) {
                             removeFriend(f.friendshipId);
                           }

@@ -8,6 +8,7 @@ import type { Room, RoomType, Team } from "../types";
 import RoomCard from "../components/RoomCard";
 import JoinRoomModal from "../components/JoinRoomModal";
 import Icon from "../components/Icon";
+import { confirmDialog } from "../components/ConfirmDialog";
 
 type Filter = "all" | RoomType;
 
@@ -88,7 +89,13 @@ export default function RoomsPage() {
   };
 
   const handleDelete = async (room: Room) => {
-    if (window.confirm(`Delete room "${room.name}"? This cannot be undone.`)) {
+    if (
+      await confirmDialog({
+        title: "Delete this room?",
+        message: `"${room.name}" and its chat will be removed for everyone. This cannot be undone.`,
+        confirmLabel: "Delete room",
+      })
+    ) {
       await deleteRoom(room.roomId);
     }
   };
