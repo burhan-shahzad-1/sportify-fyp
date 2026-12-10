@@ -1,3 +1,5 @@
+import loginStadium from "../assets/login-stadium.jpg";
+import cricketGround from "../assets/cricket-ground.jpg";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -12,6 +14,11 @@ import JoinRoomModal from "../components/JoinRoomModal";
 import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
 import CountUp from "../components/CountUp";
+
+const sportPics = [
+  { src: loginStadium, label: "Football" },
+  { src: cricketGround, label: "Cricket" },
+];
 
 export default function LobbyPage() {
   const { user, profile } = useAuth();
@@ -140,14 +147,13 @@ export default function LobbyPage() {
       </section>
 
 
-      <section className="lobby-banner">
-        <div>
-          <h2>Match day is better together</h2>
-          <p>Start a football or cricket room and invite your friends.</p>
-        </div>
-        <button className="btn btn--primary" onClick={() => navigate("/rooms/new")}>
-          Create a room
-        </button>
+      <section className="lobby-pics">
+        {sportPics.map((p) => (
+          <figure key={p.label}>
+            <img src={p.src} alt={p.label} loading="lazy" />
+            <figcaption>{p.label}</figcaption>
+          </figure>
+        ))}
       </section>
 
       <section className="lobby-stats">

@@ -1,3 +1,5 @@
+import loginBg from "../assets/login-stadium.jpg";
+import stagePic from "../assets/cricket-ground.jpg";
 import { useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
@@ -75,10 +77,11 @@ export default function LoginPage() {
             Open a room, invite your friends and watch in sync, with chat and cameras next to the
             match.
           </p>
+          <img className="login__stage-pic" src={stagePic} alt="Cricket ground" />
         </div>
       </section>
 
-      <div className="login__side">
+      <div className="login__side" style={{ backgroundImage: `url(${loginBg})` }}>
       <ThemeToggle className="shell__icon-btn login__theme" />
       <div className="login__panel">
         <div className="login__brand-block">
