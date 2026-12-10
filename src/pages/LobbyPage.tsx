@@ -1,5 +1,4 @@
-import loginStadium from "../assets/login-stadium.jpg";
-import cricketGround from "../assets/cricket-ground.jpg";
+import heroPic from "../assets/login-stadium.jpg";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -14,11 +13,6 @@ import JoinRoomModal from "../components/JoinRoomModal";
 import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
 import CountUp from "../components/CountUp";
-
-const sportPics = [
-  { src: loginStadium, label: "Football" },
-  { src: cricketGround, label: "Cricket" },
-];
 
 export default function LobbyPage() {
   const { user, profile } = useAuth();
@@ -94,7 +88,10 @@ export default function LobbyPage() {
   return (
     <div className="page lobby">
       <section className="lobby-hero">
-        <div className="lobby-hero__copy">
+        <div
+          className="lobby-hero__copy lobby-hero__copy--pic"
+          style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.8)), url(${heroPic})` }}
+        >
           <p className="lobby-hero__eyebrow">Lobby · {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</p>
           <h1>
             Welcome back, <span>{displayName}</span>
@@ -146,15 +143,6 @@ export default function LobbyPage() {
         </aside>
       </section>
 
-
-      <section className="lobby-pics">
-        {sportPics.map((p) => (
-          <figure key={p.label}>
-            <img src={p.src} alt={p.label} loading="lazy" />
-            <figcaption>{p.label}</figcaption>
-          </figure>
-        ))}
-      </section>
 
       <section className="lobby-stats">
         <div className="lobby-stat">

@@ -77,8 +77,8 @@ export default function LoginPage() {
             Open a room, invite your friends and watch in sync, with chat and cameras next to the
             match.
           </p>
-          <img className="login__stage-pic" src={stagePic} alt="Cricket ground" />
         </div>
+        <img className="login__stage-pic" src={stagePic} alt="Cricket ground" />
       </section>
 
       <div className="login__side" style={{ backgroundImage: `url(${loginBg})` }}>
