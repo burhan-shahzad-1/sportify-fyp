@@ -6,7 +6,7 @@ import { Message, toMessage } from "../models/Message.js";
 import { Rating } from "../models/Rating.js";
 import { authRequired } from "../middleware/auth.js";
 import { generateRoomCode } from "../utils/roomCode.js";
-import { applyStreamFields, ingestFor } from "../utils/liveStream.js";
+import { applyStreamFields, ingestFor, resolveStreamMode } from "../utils/liveStream.js";
 import { clearRoom as clearWebcamRoom } from "../webcamPresence.js";
 
 export async function listRooms() {
@@ -58,6 +58,10 @@ export function createRoomsRouter(io) {
         return res.status(403).json({
           error: "Admins publish embedded videos. Go live is for club accounts.",
         });
+      }
+
+      if (resolveStreamMode(streamMode, contentId) === "none") {
+        return res.status(400).json({ error: "Choose a match feed: YouTube or Go live." });
       }
 
       const roomId = uuidv4();
