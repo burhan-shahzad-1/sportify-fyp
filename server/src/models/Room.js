@@ -47,7 +47,7 @@ export function toRoom(doc) {
     createdAt: d.createdAt ?? null,
     hostId: d.hostId ?? "",
     privacySettings: d.privacySettings ?? {},
-    roomCode: d.roomCode ?? "",
+    roomCode: (d.roomCode ?? "").toUpperCase(),
     team1Name: d.team1Name ?? "",
     team2Name: d.team2Name ?? "",
     competitiveFeatures: d.competitiveFeatures ?? {},

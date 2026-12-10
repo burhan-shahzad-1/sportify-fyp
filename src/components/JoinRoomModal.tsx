@@ -14,7 +14,7 @@ export default function JoinRoomModal({ room, onConfirm, onClose }: JoinRoomModa
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (code.trim() === room.roomCode) {
+    if (code.trim().toUpperCase() === (room.roomCode ?? "").toUpperCase()) {
       onConfirm();
     } else {
       setError("Incorrect access code. Ask the host for the room code.");
@@ -33,10 +33,13 @@ export default function JoinRoomModal({ room, onConfirm, onClose }: JoinRoomModa
             className="input modal__code-input"
             value={code}
             onChange={(e) => {
-              setCode(e.target.value);
+              setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""));
               setError("");
             }}
-            placeholder="e.g. Cr23AB"
+            placeholder="e.g. KJ7RWP"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
             maxLength={6}
             autoFocus
           />
