@@ -170,7 +170,7 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
             <Avatar
               name={profile?.displayName || "Player"}
               src={profile?.profilePicUrl}
-              size={72}
+              size={96}
             />
             <span className="profile-head__pic-badge" aria-hidden>
               {picBusy ? "…" : "✎"}
@@ -185,10 +185,14 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
           />
         </div>
         <div className="profile-head__text">
-          <h1 className="page-title">{profile?.displayName || "Player"}</h1>
-          <p className="profile-head__email">{profile?.email}</p>
+          <div className="profile-head__id">
+            <h1 className="page-title">{profile?.displayName || "Player"}</h1>
+            <p className="profile-head__email">{profile?.email}</p>
+          </div>
           {profile.bio && <p className="profile-head__bio">{profile.bio}</p>}
-          <div className="profile-head__pic-actions">
+          {picErr && <p className="error-text">{picErr}</p>}
+        </div>
+        <div className="profile-head__pic-actions">
             <button
               type="button"
               className="btn btn--ghost btn--sm"
@@ -207,8 +211,6 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
                 Remove
               </button>
             )}
-          </div>
-          {picErr && <p className="error-text">{picErr}</p>}
         </div>
       </div>
 

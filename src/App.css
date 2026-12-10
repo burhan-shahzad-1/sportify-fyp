@@ -2160,18 +2160,27 @@
 .lobby-hero__copy--pic .lobby-hero__lead { color: rgba(255, 255, 255, 0.85); }
 .lobby-hero__copy--pic .btn--ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
-/* profile header: name, email and bio on an even rhythm; tap the photo to change it */
-.profile-head__text .page-title { margin: 0; line-height: 1.1; }
-.profile-head__email,
-.profile-head__bio { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.45; }
-.profile-head__bio { color: var(--text-1); overflow-wrap: anywhere; }
-.profile-head__pic-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* profile header: photo | name + email, bio below | photo buttons on the right */
+.profile-head { gap: 28px; padding: 32px 36px; }
+.profile-head__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.profile-head__id { display: flex; flex-direction: column; gap: 6px; }
+.profile-head__text .page-title { margin: 0; line-height: 1.05; }
+.profile-head__email { margin: 0; color: var(--text-3); font-size: 14px; }
+.profile-head__bio {
+  margin: 0; max-width: 56ch; color: var(--text-2); font-size: 15px; line-height: 1.55;
+  overflow-wrap: anywhere; padding-top: 14px; border-top: 1px solid var(--line);
+}
+.profile-head__pic-actions { flex: none; display: flex; flex-direction: column; gap: 8px; align-self: center; }
+@media (max-width: 640px) {
+  .profile-head { flex-wrap: wrap; gap: 18px; padding: 24px; }
+  .profile-head__pic-actions { flex-direction: row; width: 100%; }
+}
 .profile-head__pic { flex: none; }
 .profile-head__pic-btn { position: relative; padding: 0; border: none; background: none; border-radius: 50%; cursor: pointer; display: block; }
 .profile-head__pic-btn:disabled { cursor: progress; opacity: 0.7; }
 .profile-head__pic-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .profile-head__pic-badge {
-  position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%;
+  position: absolute; right: 2px; bottom: 2px; width: 28px; height: 28px; border-radius: 50%;
   display: grid; place-items: center; font-size: 13px;
   background: var(--fg-strong); color: var(--on-fg); box-shadow: 0 0 0 3px var(--surface);
 }
