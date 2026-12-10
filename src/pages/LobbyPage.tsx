@@ -140,6 +140,16 @@ export default function LobbyPage() {
       </section>
 
 
+      <section className="lobby-banner">
+        <div>
+          <h2>Match day is better together</h2>
+          <p>Start a football or cricket room and invite your friends.</p>
+        </div>
+        <button className="btn btn--primary" onClick={() => navigate("/rooms/new")}>
+          Create a room
+        </button>
+      </section>
+
       <section className="lobby-stats">
         <div className="lobby-stat">
           <span className="lobby-stat__icon lobby-stat__icon--purple"><Icon name="broadcast" size={20} /></span>

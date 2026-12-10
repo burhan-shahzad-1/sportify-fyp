@@ -550,10 +550,10 @@ export default function RoomPage() {
                 <label className="label">Match feed</label>
                 <SelectMenu
                   ariaLabel="Match feed"
+                  placeholder="Choose an option"
                   value={editStreamMode}
                   onChange={(next) => setEditStreamMode(next as StreamMode)}
                   options={[
-                    { value: "none", label: "Chat only" },
                     { value: "youtube", label: "YouTube / library" },
                     { value: "live", label: "Go live" },
                   ]}

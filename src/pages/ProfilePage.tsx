@@ -130,6 +130,14 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
           <p className="page-subtitle" style={{ marginBottom: 0 }}>
             {profile?.email}
           </p>
+          {profile.bio && <p>{profile.bio}</p>}
+          {profile.favoriteTeams.length > 0 && (
+            <div className="profile-teams__chips">
+              {profile.favoriteTeams.map((team) => (
+                <span key={team} className="chip">{team}</span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

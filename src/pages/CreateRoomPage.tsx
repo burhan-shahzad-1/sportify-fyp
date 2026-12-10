@@ -14,7 +14,6 @@ const ROOM_TYPES: { value: RoomType; label: string; hint: string }[] = [
 ];
 
 const STREAM_MODES: { value: StreamMode; label: string; hint: string }[] = [
-  { value: "none", label: "Chat only", hint: "No match feed — just chat and webcams." },
   { value: "youtube", label: "YouTube / library", hint: "Embed a video from the content library." },
   { value: "live", label: "Go live", hint: "A club or local host shares a camera or screen with the room." },
 ];
@@ -30,7 +29,7 @@ export default function CreateRoomPage() {
   const [roomType, setRoomType] = useState<RoomType>("public");
   const [contentId, setContentId] = useState("");
   const [streamMode, setStreamMode] = useState<StreamMode>(
-    params.get("live") === "1" ? "live" : "none"
+    params.get("live") === "1" ? "live" : "youtube"
   );
   const [sportName, setSportName] = useState("");
   const [team1, setTeam1] = useState("");
@@ -73,6 +72,10 @@ export default function CreateRoomPage() {
     setError("");
     if (!name.trim()) {
       setError("Room name is required.");
+      return;
+    }
+    if (streamMode === "youtube" && !contentId) {
+      setError("Choose a video, or switch to Go live.");
       return;
     }
     setBusy(true);
@@ -142,7 +145,7 @@ export default function CreateRoomPage() {
 
         <div>
           <label className="label">Match feed</label>
-          <div className="create-form__types">
+          <div className="create-form__types create-form__types--two">
             {STREAM_MODES.map((m) => (
               <button
                 key={m.value}
@@ -181,7 +184,7 @@ export default function CreateRoomPage() {
             <label className="label">Sport</label>
             <SelectMenu
               ariaLabel="Sport"
-              placeholder="Football or cricket"
+              placeholder="Choose an option"
               value={sportName}
               onChange={(next) => {
                 setSportName(next);
@@ -189,7 +192,6 @@ export default function CreateRoomPage() {
                 setTeam2("");
               }}
               options={[
-                { value: "", label: "Football or cricket" },
                 ...allowedSports.map((sport) => ({
                   value: sport.name,
                   label: sport.name,
