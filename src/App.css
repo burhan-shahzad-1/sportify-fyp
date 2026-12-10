@@ -2143,3 +2143,14 @@
    browsers painting an opaque white box behind it on the dark page. */
 .login__google-wrap iframe { color-scheme: light; }
 .login__google-wrap > div { border-radius: 4px; overflow: hidden; }
+
+.lobby-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  margin-bottom: 18px; padding: 24px 28px; border-radius: var(--radius);
+  background: linear-gradient(110deg, #0f5132, #14271f); color: #fff;
+}
+.lobby-banner h2 { font-size: 20px; }
+.lobby-banner p { color: rgba(255, 255, 255, 0.78); }
+.lobby-banner .btn { background: #fff; color: #111; }
+.create-form__types--two { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 640px) { .create-form__types--two { grid-template-columns: 1fr; } }
