@@ -100,6 +100,6 @@ export async function api<T = unknown>(
 
 export function mediaUrl(pathOrUrl: string | undefined | null): string {
   if (!pathOrUrl) return "";
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  if (/^(https?:\/\/|data:|blob:)/i.test(pathOrUrl)) return pathOrUrl;
   return `${API_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
 }

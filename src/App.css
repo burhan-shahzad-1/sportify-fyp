@@ -2147,20 +2147,13 @@
 .create-form__types--two { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 640px) { .create-form__types--two { grid-template-columns: 1fr; } }
 
-/* sports pictures: login stage picture under the tagline, login side background, lobby strip */
-.login__stage-pic { display: block; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; object-fit: cover; margin-top: 32px; border-radius: var(--radius); animation: rise 0.8s var(--ease-out) 0.4s both; }
+/* login side: stadium photo behind the form */
 .login__side { background-size: cover; background-position: center; }
 .login__side::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); }
 .login__side > * { position: relative; }
 .login__side > .login__theme { position: absolute; }
-@media (max-width: 900px) { .login__stage-pic { display: none; } }
 .login__panel { background: var(--chrome); padding: 32px 28px; border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
 
-/* login: keep the text exactly where it was, picture fills the space under it */
-@media (min-width: 901px) {
-  .login__stage { justify-content: flex-start; padding-top: max(120px, 26vh); }
-  .login__stage-pic { flex: 1 1 0; min-height: 140px; max-height: 360px; aspect-ratio: auto; }
-}
 /* lobby: photo behind the welcome text */
 .lobby-hero__copy--pic { background-size: cover; background-position: center; }
 .lobby-hero__copy--pic .lobby-hero__eyebrow { color: rgba(255, 255, 255, 0.75); }
@@ -2168,3 +2161,21 @@
 .lobby-hero__copy--pic h1 span { color: rgba(255, 255, 255, 0.7); }
 .lobby-hero__copy--pic .lobby-hero__lead { color: rgba(255, 255, 255, 0.85); }
 .lobby-hero__copy--pic .btn--ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+/* profile header: name, email and bio on an even rhythm; tap the photo to change it */
+.profile-head__text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.profile-head__text .page-title { margin: 0; line-height: 1.1; }
+.profile-head__email,
+.profile-head__bio { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.profile-head__bio { color: var(--text-1); overflow-wrap: anywhere; }
+.profile-head__pic-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.profile-head__pic { flex: none; }
+.profile-head__pic-btn { position: relative; padding: 0; border: none; background: none; border-radius: 50%; cursor: pointer; display: block; }
+.profile-head__pic-btn:disabled { cursor: progress; opacity: 0.7; }
+.profile-head__pic-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.profile-head__pic-badge {
+  position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px;
+  background: var(--fg-strong); color: var(--on-fg); box-shadow: 0 0 0 3px var(--surface);
+}
+.profile-head__pic-btn:hover .avatar { filter: brightness(0.8); }

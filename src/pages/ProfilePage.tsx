@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { updateUserProfile } from "../services/userService";
 import { getTeams } from "../services/contentService";
@@ -29,6 +29,44 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
   const [saveMsg, setSaveMsg] = useState("");
   const [saveErr, setSaveErr] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Profile picture
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [picBusy, setPicBusy] = useState(false);
+  const [picErr, setPicErr] = useState("");
+
+  const setPhoto = async (url: string) => {
+    setPicErr("");
+    setPicBusy(true);
+    try {
+      await updateUserProfile(user!.uid, { profilePicUrl: url });
+      await refreshProfile();
+    } catch (err) {
+      setPicErr((err as Error).message ?? "Could not update the photo.");
+    } finally {
+      setPicBusy(false);
+    }
+  };
+
+  const onPickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setPicErr("Please choose an image file.");
+      return;
+    }
+    let dataUrl: string;
+    try {
+      dataUrl = await imageToDataUrl(file, 256);
+    } catch {
+      setPicErr("That image could not be read. Try a JPG or PNG.");
+      return;
+    }
+    await setPhoto(dataUrl);
+  };
+
+  const removePhoto = () => setPhoto("");
 
   // Password change
   const [currentPw, setCurrentPw] = useState("");
@@ -120,24 +158,57 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
   return (
     <div className="page page--narrow">
       <div className="profile-head fade-up">
-        <Avatar
-          name={profile?.displayName || "Player"}
-          src={profile?.profilePicUrl}
-          size={72}
-        />
-        <div>
+        <div className="profile-head__pic">
+          <button
+            type="button"
+            className="profile-head__pic-btn"
+            onClick={() => fileRef.current?.click()}
+            disabled={picBusy}
+            title="Change profile picture"
+            aria-label="Change profile picture"
+          >
+            <Avatar
+              name={profile?.displayName || "Player"}
+              src={profile?.profilePicUrl}
+              size={72}
+            />
+            <span className="profile-head__pic-badge" aria-hidden>
+              {picBusy ? "…" : "✎"}
+            </span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={onPickPhoto}
+          />
+        </div>
+        <div className="profile-head__text">
           <h1 className="page-title">{profile?.displayName || "Player"}</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>
-            {profile?.email}
-          </p>
-          {profile.bio && <p>{profile.bio}</p>}
-          {profile.favoriteTeams.length > 0 && (
-            <div className="profile-teams__chips">
-              {profile.favoriteTeams.map((team) => (
-                <span key={team} className="chip">{team}</span>
-              ))}
-            </div>
-          )}
+          <p className="profile-head__email">{profile?.email}</p>
+          {profile.bio && <p className="profile-head__bio">{profile.bio}</p>}
+          <div className="profile-head__pic-actions">
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => fileRef.current?.click()}
+              disabled={picBusy}
+            >
+              {profile.profilePicUrl ? "Change photo" : "Upload photo"}
+            </button>
+            {profile.profilePicUrl && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={removePhoto}
+                disabled={picBusy}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+          {picErr && <p className="error-text">{picErr}</p>}
         </div>
       </div>
 
@@ -251,4 +322,30 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
       )}
     </div>
   );
+}
+
+/** Crop the image to a centred square, scale it to `size` px and return a JPEG data URL. */
+function imageToDataUrl(file: File, size: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - side) / 2;
+      const sy = (img.naturalHeight - side) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      URL.revokeObjectURL(url);
+      if (!ctx) return reject(new Error("no canvas"));
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("bad image"));
+    };
+    img.src = url;
+  });
 }

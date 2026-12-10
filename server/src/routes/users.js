@@ -72,6 +72,14 @@ router.patch("/:uid", authRequired, loadUser, async (req, res, next) => {
     if (req.params.uid !== req.auth.uid) {
       return res.status(403).json({ error: "Cannot edit another user's profile" });
     }
+    const pic = req.body?.profilePicUrl;
+    if (pic !== undefined) {
+      const ok =
+        typeof pic === "string" &&
+        pic.length <= 1_000_000 &&
+        (pic === "" || /^(data:image\/(jpeg|png|webp);base64,|https?:\/\/|\/uploads\/)/.test(pic));
+      if (!ok) return res.status(400).json({ error: "Invalid profile picture." });
+    }
     const allowed = ["displayName", "bio", "favoriteTeams", "profilePicUrl"];
     for (const key of allowed) {
       if (req.body?.[key] !== undefined) {
