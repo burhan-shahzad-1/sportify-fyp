@@ -2196,3 +2196,14 @@
 .btn--destructive { background: var(--danger); color: #fff; }
 .btn--destructive:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 85%, #000); }
 .btn--destructive:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }
+
+/* cameras sit in one compact row under the video, so the chat keeps its full height */
+.room-video-col .webcam-strip {
+  flex: none; margin-top: 12px; padding: 10px 12px 12px;
+  background: var(--surface); border: none; border-radius: var(--radius);
+}
+.room-video-col .webcam-strip__head { margin-bottom: 8px; }
+.room-video-col .webcam-strip__head h4 { font-size: 13px; }
+.room-video-col .webcam-strip__grid { display: flex; gap: 10px; overflow-x: auto; }
+.room-video-col .webcam-tile { flex: none; width: 168px; aspect-ratio: 4 / 3; }
+@media (max-width: 720px) { .room-video-col .webcam-tile { width: 136px; } }

@@ -302,7 +302,8 @@ export default function RoomPage() {
           )}
         </div>
         <div className="room-header__actions">
-          {isHost && !isAdmin &&
+          {/* Go-live controls only belong to Go Live rooms, not YouTube or embed rooms. */}
+          {isHost && !isAdmin && (mode === "live" || match.publishing) &&
             (match.publishing ? (
               <>
                 <button
@@ -469,6 +470,12 @@ export default function RoomPage() {
               </div>
             )}
           </div>
+          <WebcamStrip
+            localName={displayName}
+            localStream={webcam.localStream}
+            cameraOn={webcam.cameraOn}
+            remotes={webcam.remotes}
+          />
         </div>
 
         {/* Live chat */}
@@ -544,16 +551,10 @@ export default function RoomPage() {
         </div>
       </div>
 
-      {((match.error && !showMatch) || webcam.error || webcam.cameraOn || webcam.remotes.length > 0 || room.roomType === "public") && (
+      {((match.error && !showMatch) || webcam.error || room.roomType === "public") && (
         <div className="room-extras">
           {match.error && !showMatch && <p className="error-text">{match.error}</p>}
           {webcam.error && <p className="error-text">{webcam.error}</p>}
-          <WebcamStrip
-            localName={displayName}
-            localStream={webcam.localStream}
-            cameraOn={webcam.cameraOn}
-            remotes={webcam.remotes}
-          />
           {room.roomType === "public" && (
             <div className="card room-rating">
               <div>
