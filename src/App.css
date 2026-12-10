@@ -2153,11 +2153,18 @@
 .login__side::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); }
 .login__side > * { position: relative; }
 .login__side > .login__theme { position: absolute; }
-.lobby-pics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
-.lobby-pics figure { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius); aspect-ratio: 16 / 6; background: var(--surface); }
-.lobby-pics img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s var(--ease-out); }
-.lobby-pics figure:hover img { transform: scale(1.05); }
-.lobby-pics figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 8px; font-size: 12.5px; font-weight: 600; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }
 @media (max-width: 900px) { .login__stage-pic { display: none; } }
-@media (max-width: 640px) { .lobby-pics { grid-template-columns: 1fr; } }
 .login__panel { background: var(--chrome); padding: 32px 28px; border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
+
+/* login: keep the text exactly where it was, picture fills the space under it */
+@media (min-width: 901px) {
+  .login__stage { justify-content: flex-start; padding-top: max(120px, 26vh); }
+  .login__stage-pic { flex: 1 1 0; min-height: 140px; max-height: 360px; aspect-ratio: auto; }
+}
+/* lobby: photo behind the welcome text */
+.lobby-hero__copy--pic { background-size: cover; background-position: center; }
+.lobby-hero__copy--pic .lobby-hero__eyebrow { color: rgba(255, 255, 255, 0.75); }
+.lobby-hero__copy--pic h1 { color: #fff; }
+.lobby-hero__copy--pic h1 span { color: rgba(255, 255, 255, 0.7); }
+.lobby-hero__copy--pic .lobby-hero__lead { color: rgba(255, 255, 255, 0.85); }
+.lobby-hero__copy--pic .btn--ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
